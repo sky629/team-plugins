@@ -404,7 +404,7 @@ git update-ref -d refs/remotes/origin/pr-N
 | 기계 검증 | lint·format·type-check·test 명령 | 그 서브트리를 잡는 CI 워크플로(`.github/workflows/`), pre-commit 설정, 매니페스트의 scripts |
 | 의존성 준비 | worktree 에서 테스트를 돌리기 위한 준비 | 패키지 관리자와 lockfile. 아래 절차 |
 
-**의존성 준비** — worktree 에는 설치된 의존성이 없다. 가상 환경을 스스로 만드는 러너(`uv run` 등)는 준비가 필요 없다. `node_modules` 를 쓰는 서브트리는 lockfile 이 세션 체크아웃과 worktree 에서 같으면(`cmp "$W/<lockfile>" "$S/prN-wt/<lockfile>"`) `ln -s "$W/<dir>/node_modules" "$S/prN-wt/<dir>/node_modules"` 로 연결한다. 워크스페이스 레포면 루트와 패키지 두 곳을 연결한다. lockfile 이 다르면 worktree 에서 lockfile 을 고정한 설치 명령(`pnpm install --frozen-lockfile`, `npm ci`)을 돌린다.
+**의존성 준비** — worktree 에는 설치된 의존성이 없다. 가상 환경을 스스로 만드는 러너(`uv run` 등)는 준비가 필요 없다. `node_modules` 를 쓰는 서브트리는 worktree 에서 lockfile 을 고정한 설치 명령(`pnpm install --frozen-lockfile`, `npm ci`)을 돌린다. 워크스페이스 레포면 worktree 루트에서 돌린다. 세션 체크아웃의 `node_modules` 를 worktree 에 연결하지 않는다. 패키지 관리자가 연결된 폴더를 통해 세션 체크아웃의 의존성을 다시 쓸 수 있다.
 
 **UI 서브트리의 아키텍처 축**
 
