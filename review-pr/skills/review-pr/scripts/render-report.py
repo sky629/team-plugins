@@ -42,7 +42,7 @@ KINDS = {
 }
 KIND_ORDER = list(KINDS)
 HOW = ["재현됨", "코드 대조", "git 대조", "계약 검사", "변이 실행", "이전 리뷰 유지", "기존 실패", "결정으로 내림"]
-VERDICTS = {"머지 가능": "", "머지 전 수정 필요": " fix", "구조 재검토 필요": " structure"}
+VERDICTS = {"머지 가능": "", "결정 후 머지 가능": " decide", "머지 전 수정 필요": " fix", "구조 재검토 필요": " structure"}
 DECIDERS = ["저자", "제품", "인프라"]
 PREV_CLASSES = ["구조 원인", "크리티컬", "메이저", "마이너", "중복", "미재사용", "아키텍처", "관찰"]
 STATUSES = ["해소", "잔존", "결정으로 내림"]
@@ -77,7 +77,7 @@ class Problems:
 
 
 ALLOWED = {
-    "top": "pr repo title base head date change verdict verdict_note dup_note rereview pr_body_correction structure causes questions items architecture reused verification candidates",
+    "top": "pr repo title base head date change verdict_note dup_note rereview pr_body_correction structure causes questions items architecture reused verification candidates",
     "change": "files additions deletions src tests note",
     "rereview": "prev_head previous resolved_inline",
     "previous": "id prev_class status status_note how count",
@@ -211,6 +211,17 @@ def need_svg(p: Problems, v, path: str) -> str:
     return v
 
 
+def verdict_of(r: dict) -> str:
+    """판정은 항목에서 계산한다. 위에서부터 처음 맞는 줄이 판정이다."""
+    if any(not c["root"]["in_scope"] and not c["symptom"]["recommended"] for c in r["causes"]):
+        return "구조 재검토 필요"
+    if r["causes"] or any(x["kind"] in ("critical", "major") for x in r["items"]):
+        return "머지 전 수정 필요"
+    if r["questions"]:
+        return "결정 후 머지 가능"
+    return "머지 가능"
+
+
 def decision_check(p: Problems, d, path: str) -> dict:
     if not isinstance(d, dict):
         p.add(path, "결정 기록 객체가 필요하다(6항: segment · alternatives · basis · fitness · cost · enforcement)")
@@ -277,9 +288,6 @@ def normalize(raw, p: Problems) -> dict:
     if ("src" in ch) != ("tests" in ch):
         p.add("$.change", "src 와 tests 는 같이 주거나 같이 뺀다")
 
-    r["verdict"] = raw.get("verdict")
-    if r["verdict"] not in VERDICTS:
-        p.add("$.verdict", f"허용 값: {' | '.join(VERDICTS)}")
     r["verdict_note"] = opt_str(p, raw, "verdict_note", "$")
     r["dup_note"] = opt_str(p, raw, "dup_note", "$")
 
@@ -707,15 +715,7 @@ def _cross(p: Problems, r: dict) -> None:
         if ro and r["rereview"] and ro["prev"] not in {row["id"] for row in r["rereview"]["previous"]}:
             p.add(f"item {x['id']}.regression_of", f"prev {ro['prev']} 가 rereview.previous 에 없다")
 
-    c = Counter(x["kind"] for x in r["items"])
-    cm = c["critical"] + c["major"]
-    v = r["verdict"]
-    if v == "머지 가능" and (cm or r["causes"]):
-        p.add("$.verdict", "크리티컬·메이저나 구조 원인이 있으면 「머지 가능」 이 아니다")
-    if v == "머지 전 수정 필요" and not cm:
-        p.add("$.verdict", "「머지 전 수정 필요」 는 크리티컬·메이저가 1건 이상일 때다")
-    if v == "구조 재검토 필요" and not r["causes"]:
-        p.add("$.verdict", "「구조 재검토 필요」 는 구조 원인이 있을 때다")
+    r["verdict"] = verdict_of(r)
     if r["rereview"] is None and any(h == "이전 리뷰 유지" for x in r["items"] for h in x["how"]):
         p.add("$", "이전 리뷰 유지 항목이 있는데 rereview 가 없다")
 

@@ -32,8 +32,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 | `head` | 예 | 소문자 16진수 40자 전체 sha. `commit_id` 가 된다. 보고서에는 앞 9자만 나온다 |
 | `date` | 예 | `YYYY-MM-DD` |
 | `change` | 예 | `{"files", "additions", "deletions"}` 정수 셋. `src`·`tests` 를 같이 주면 "(src n · tests m)" 이 붙는다. `note` 문자열을 주면 괄호 안이 그 문자열이 된다 |
-| `verdict` | 예 | `머지 가능` · `머지 전 수정 필요` · `구조 재검토 필요`. 항목과 맞아야 한다(아래 「일관성 검사」) |
-| `verdict_note` | 아니오 | 판정 한 줄 뒤에 붙는 문장(인수 조건 확인 결과 등) |
+| `verdict_note` | 아니오 | 판정 한 줄 뒤에 붙는 문장(인수 조건 확인 결과 등). 판정 자체는 적지 않는다. 스크립트가 항목에서 계산한다(아래 「판정 계산」) |
 | `dup_note` | 아니오 | 판정 상자 「중복·미재사용」 줄 뒤에 붙는 문장 |
 | `pr_body_correction` | 아니오 | PR 본문 정정 요청. 8절 끝 줄과 요약 리뷰 7항이 된다 |
 | `structure` | 예 | 1절. `figure_svg`(SVG 원문), `figure_caption`(그림 설명)은 필수다. `note` 는 선택이고 원인 없음 줄 뒤 또는 원인 앞에 붙는다 |
@@ -160,11 +159,17 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 | 인라인 코멘트 | `inline` 이 있는 항목마다 한 건. 본문은 「심각도 + 제목」 · 증거 · 제안 순서다 |
 | 링크 코멘트 | `publish.md` 의 형식. 「담긴 것」 은 위 수치에서 만든다 |
 
+## 판정 계산
+
+스크립트가 위에서부터 처음 맞는 줄을 판정으로 쓴다. JSON 에 `verdict` 칸은 없다.
+
+1. `root_fix.in_scope` 가 false 이고 `symptom_fix.recommended` 가 false 인 구조 원인이 있다 → `구조 재검토 필요`
+2. 구조 원인이 있거나 크리티컬·메이저가 1건 이상이다 → `머지 전 수정 필요`
+3. 결정 필요 항목이 있다 → `결정 후 머지 가능`
+4. 그 밖 → `머지 가능`
+
 ## 일관성 검사
 
-- 크리티컬·메이저나 구조 원인이 있으면 `머지 가능` 이 아니다.
-- `머지 전 수정 필요` 는 크리티컬·메이저가 1건 이상일 때다.
-- `구조 재검토 필요` 는 구조 원인이 있을 때다.
 - `items[].cause`·`question`·`regression_of.prev`, 선택지의 `remaining`, 후보 처리표의 `ref` 는 실제 ID 를 가리켜야 한다.
 
 ## 스크립트가 만들지 않는 것
@@ -187,7 +192,6 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
   "head": "0123456789abcdef0123456789abcdef01234567",
   "date": "2026-11-30",
   "change": {"files": 5, "additions": 120, "deletions": 8, "src": 3, "tests": 2},
-  "verdict": "머지 전 수정 필요",
   "verdict_note": "연결 이슈 #1000 의 인수 조건 3개를 확인했다.",
   "structure": {
     "figure_svg": "<svg role=\"img\" aria-label=\"요청이 검사 없이 저장소로 가는 경로\" viewBox=\"0 0 400 80\"><g font-size=\"12\" fill=\"currentColor\"><text x=\"10\" y=\"40\">요청 → 저장</text></g></svg>",

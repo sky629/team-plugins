@@ -39,9 +39,9 @@ code{background:var(--code-bg);padding:1px 5px;border-radius:4px}
 pre{background:var(--code-bg);padding:12px 14px;border-radius:6px;overflow-x:auto;margin:0;line-height:1.5}
 pre code{background:none;padding:0}
 .verdict{border:1px solid var(--line);border-left:6px solid var(--ok);background:var(--panel);padding:18px 20px;border-radius:8px;display:grid;gap:8px}
-.verdict.fix{border-left-color:var(--crit)} .verdict.structure{border-left-color:var(--warn)}
+.verdict.fix{border-left-color:var(--crit)} .verdict.structure,.verdict.decide{border-left-color:var(--warn)}
 .verdict .big{font-size:20px;font-weight:700;color:var(--ok)}
-.verdict.fix .big{color:var(--crit)} .verdict.structure .big{color:var(--warn)}
+.verdict.fix .big{color:var(--crit)} .verdict.structure .big,.verdict.decide .big{color:var(--warn)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:2px}
 .tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
@@ -103,7 +103,7 @@ li{margin:2px 0}
   - 재리뷰면 header 의 sub 줄 끝에 "· 재리뷰 <이전 head 7자> → <새 head 7자>" 를 더하고, 8절의 「이전 항목 상태」 표를 채운다. 첫 리뷰면 그 h3 와 표를 지운다.
   - 8절 「후보 처리표」는 항상 채운다. code-review·CodeRabbit·이전 리뷰 후보가 하나도 없었으면 "후보 없음" 한 행을 둔다.
   - .compare 블록과 measure 줄은 scripts/dupcheck.py --html 의 출력을 그대로 붙인다.
-  - 판정 상자 class: 머지 가능 → verdict / 머지 전 수정 필요 → verdict fix / 구조 재검토 필요 → verdict structure.
+  - 판정 상자 class: 머지 가능 → verdict / 결정 후 머지 가능 → verdict decide / 머지 전 수정 필요 → verdict fix / 구조 재검토 필요 → verdict structure.
   - HTML 주석은 채운 뒤 전부 지운다. scripts/check-report.py 가 남은 주석을 실패로 잡는다.
 -->
 <main>
@@ -113,7 +113,7 @@ li{margin:2px 0}
 </header>
 
 <section class="verdict" aria-label="판정">
-  <p class="big">판정: <!-- 머지 가능 | 머지 전 수정 필요 | 구조 재검토 필요 --></p>
+  <p class="big">판정: <!-- 머지 가능 | 결정 후 머지 가능 | 머지 전 수정 필요 | 구조 재검토 필요 --></p>
   <p><!-- 판정 한 줄: 크리티컬·메이저 n건, 마이너 n건, 중복 n건, 미재사용 n건 --></p>
   <p><strong>결정 필요</strong> <!-- Q 수와 질문 요약. 수정 전에 답이 먼저 필요하다 | 없음 --></p>
   <p><strong>중복·미재사용</strong> <!-- 요약 --></p>
