@@ -56,18 +56,19 @@ Codex CLI(`command -v codex`)는 선택 도구다. 있으면 3단계 적대자 �
 | 규칙 원문 | 문서 규칙(`ARCHITECTURE.md`·`CLAUDE.md`·계약 설정 파일의 주석), 코드에 적힌 계약(docstring·주석·기존 경로가 지키는 불변식), 또는 PR 이 `Refs`/`Closes` 로 연결한 이슈의 인수 조건. 전부 파일:줄 또는 이슈 번호·절로 가리킨다. **적용 범위를 먼저 확인한다** — 그 규칙이 지금 보는 계층·객체에 대한 것인가(예: 프레임워크 그래프 상태의 append-only 규칙은 메시지 스냅샷 규칙이 아니다) |
 | 국소 결함 | 구조 원인에 속하지 않는 결함. 심각도대로 2절 또는 5절에 두고 라벨만 단다 |
 | 인라인 대상 | **크리티컬·메이저만** 인라인 코멘트를 단다. 마이너·중복·미재사용·아키텍처·관찰은 보고서와 요약 리뷰 표에만 적는다 — 인라인이 많으면 고쳐야 할 것이 묻힌다 |
-| 결정 기록 | 제안 한 줄마다 붙는 근거 묶음(아래 "결정 기록" 절의 6항). 제안을 정하는 순간 `$S/prN-decisions.md` 에 항목 chip 별로 적고, HTML 보고서의 접힌 상자 「제안 근거」로만 내보낸다. PR 코멘트에는 싣지 않는다 |
+| 결정 기록 | 제안 한 줄마다 붙는 근거 묶음(아래 "결정 기록" 절의 6항). 제안을 정하는 순간 `$S/prN-items.json` 의 그 항목 `decision` 칸에 적는다. HTML 보고서의 접힌 상자 「제안 근거」로만 나간다. PR 코멘트에는 싣지 않는다 |
 | 결정 필요 | **모든 선택지가 무언가를 잃는** 정책 선택. 잃는 것이 없는 선택지가 하나라도 있으면 결정 필요가 아니라 일반 제안이다. 리뷰어가 답을 정하지 않고 선택지와 대가를 나란히 보여 준다. ID 는 `Q1`, `Q2`. 판정 수에 세지 않지만 보고서 0절 · 요약 리뷰 · 채팅 답변에 **결함보다 앞에** 둔다. 아래 "결정 필요" 절 |
 | 회귀 사슬 | 재리뷰에서 새 결함이 이전 리뷰 항목을 고친 커밋에서 나온 것. 「이전 항목 ID → 고친 커밋 sha → 새 항목 ID」 한 줄로 적는다. 사슬은 그 밑의 선택지를 따져 보라는 **신호**다. 결정 필요로 올릴지는 「결정 필요」 절의 조건으로 정한다 |
 | Artifact 없는 환경 | 도구 목록에 `Artifact` 가 없는 세션(Codex 등). 보고서 HTML 은 같은 템플릿으로 같은 모양을 만든다. 다른 점은 발행 URL 유무뿐이다 — 9단계 발행, 10단계 링크 박스·링크 전용 코멘트를 생략하고 HTML 은 `$S` 의 로컬 파일로 두어 브라우저로 연다. Markdown 으로 올리지 않는다 |
 | 세션 디렉터리 `$W` | 이 세션(Claude Code 또는 Codex)의 작업 디렉터리(사용자의 체크아웃). `git rev-parse --show-toplevel` |
 | PR head worktree | `$S/prN-wt`. 점검·재현·기계 검증은 여기서 돌린다. 3단계 적대자 worktree `$S/prN-adv-<k>` 는 적대자만 쓰고, 그 재현 파일은 이름을 바꿔 여기로 복사한 뒤 다시 돌린다 |
-| 스킬 폴더 `$SK` | 이 스킬의 base 디렉터리. 스킬을 실행할 때 알려 주는 경로를 `SK=<경로>` 로 적는다. 템플릿 `report-template.html`, 도구 `scripts/dupcheck.py`·`scripts/check-report.py`·`scripts/check-inline-lines.py`, 게시 절차 `reference/publish.md` 가 있다 |
+| 스킬 폴더 `$SK` | 이 스킬의 base 디렉터리. 스킬을 실행할 때 알려 주는 경로를 `SK=<경로>` 로 적는다. 템플릿 `report-template.html`, 도구 `scripts/prepare.sh`·`scripts/render-report.py`·`scripts/dupcheck.py`·`scripts/check-report.py`·`scripts/check-inline-lines.py`, 항목 JSON 형식 `reference/items.md`, 게시 절차 `reference/publish.md`, 조건부로 읽는 절 `reference/rereview.md`·`adversarial.md`·`decision-needed.md` 가 있다 |
 | 레포 프로필 | 레포마다 다른 값(서브트리·테스트 러너·검증 명령·규칙 문서)을 적은 표. 아래 "레포 프로필" 절. `$W/.claude/review-pr.md` 가 있으면 그것을 읽고, 없으면 1단계에서 조사해 `$S/prN-profile.md` 에 쓴다 |
 | 서브트리 `<sub>` | 변경 파일이 속한 패키지 디렉터리. 매니페스트(`pyproject.toml`·`package.json` 등)가 있는 가장 가까운 상위 디렉터리다. 단일 패키지 레포면 `.` 이다 |
 | 기본 브랜치 | 레포의 기본 브랜치. `gh repo view --json defaultBranchRef --jq .defaultBranchRef.name` |
+| 변경 크기 | 테스트와 생성 파일을 뺀 변경 줄 수(추가 + 삭제). 1단계 `prepare.sh` 가 잰다. 400줄 이상이면 「큰 PR」이다. 적대 검토 여부를 정한다 |
 | 재리뷰 | 같은 PR 에 이전 리뷰(내 `$S` 산출물, GitHub 의 이전 리뷰, 다른 세션의 보고서)가 있을 때. 아래 "재리뷰" 절을 1~10단계에 겹쳐 적용한다 |
-| 후보 처리표 | `$S/prN-candidates.md`. code-review·리뷰 봇·이전 리뷰에서 온 후보마다 출처 · 후보 한 줄 · 처리(반영 항목 ID / 기각 이유 / 관찰 ID). 보고서 8절에 옮긴다 |
+| 후보 처리표 | `$S/prN-items.json` 의 `candidates` 칸. code-review·리뷰 봇·이전 리뷰에서 온 후보마다 출처 · 후보 한 줄 · 처리(반영 항목 ID / 기각 이유 / 관찰 ID). 보고서 8절에 옮긴다 |
 | 게시 기록 | `$S/prN-published.json`. 게시 턴이 적는 head sha · 리뷰 id · 인라인 리뷰 id 목록 · 링크 코멘트 id. 재리뷰의 PUT·PATCH·DELETE 는 이 파일의 id 를 쓴다 |
 
 ## 절대 규칙
@@ -89,6 +90,8 @@ Codex CLI(`command -v codex`)는 선택 도구다. 있으면 3단계 적대자 �
 
 15. **대가가 있는 선택은 제안으로 숨기지 않는다.** 대안을 전부 적었을 때 **모든 대안이 서로 다른 불변식을 희생하면**, 그것은 결함 수정이 아니라 정책 결정이다. 「결정 필요」 항목으로 올리고, 그 결정에 묶인 결함의 제안 칸에는 "Q n 결정 뒤"라고 적는다. 리뷰어가 한쪽을 골라 제안으로 적으면 저자는 그 결함만 고치고, 버려진 불변식이 다음 리뷰의 새 결함이 된다. 반대로 잃는 것이 없는 대안이 있으면 그것을 제안으로 적는다 — 결정 항목이 많아지면 진짜 결정이 묻힌다.
 
+16. **긴 출력은 끝만 읽는다.** suite 전체 · lint · 타입 검사처럼 출력이 긴 명령은 출력을 로그 파일로 보내고(`> "$S/<로그>" 2>&1`) `tail -40` 만 읽는다. 실패했을 때만 필요한 부분을 더 읽는다. 로그 파일은 원문 그대로 둔다(규칙 13). 재현 테스트와 변이 실행의 로그는 짧으므로 전부 읽는다.
+
 | 합리화 | 실제 |
 |---|---|
 | "제안 하나만 주면 저자가 빨리 고친다" | 밑에 있는 선택(조립 범위 · 같은 키에 누가 쓰는가)을 묻지 않고 결함만 적으면, 한 결함의 수정이 다음 결함을 만든다. 대가가 있으면 선택지로 올린다. |
@@ -109,79 +112,64 @@ Codex CLI(`command -v codex`)는 선택 도구다. 있으면 3단계 적대자 �
 
 ## 절차
 
+이 문서가 「재리뷰」 절 · 「결정 필요」 절이라고 부르는 내용의 본문은 `$SK/reference/` 의 파일에 있다. 해당할 때만 읽는다.
+
+| 파일 | 읽는 때 |
+|---|---|
+| `reference/rereview.md` | 같은 PR 에 이전 리뷰가 있다 |
+| `reference/adversarial.md` | 3단계의 적대 검토 조건에 해당한다 |
+| `reference/decision-needed.md` | 모든 대안이 무언가를 잃는 선택이 보인다 |
+| `reference/items.md` | 항목 JSON 에 첫 줄을 적기 전 |
+| `reference/publish.md` | 게시 턴 |
+
 순서가 곧 규칙이다. **구조 파악(4)이 축별 점검(5)·재현(6)보다 앞이고, 구조 판정(7)은 재현 뒤다.** 결함을 먼저 모으고 나서 구조를 "설명"하면 결함에 맞춘 이야기를 짓게 된다 — 경로를 먼저 그려 두면 어떤 결함이 구조에서 오고 어떤 제안이 성립하는지가 그 위에서 보인다.
 
-### 1. PR 메타 수집 — 세션 디렉터리
+### 1·2. 준비 — 세션 디렉터리
 
 ```bash
-REPO=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
-gh pr view N --json number,title,body,headRefOid,baseRefName,headRefName,files,additions,deletions,state
-gh pr checks N
-gh api "repos/$REPO/pulls/N/comments" --paginate   # 인라인 코멘트(리뷰 봇 포함)와 저자 답글(in_reply_to_id)
-gh api "repos/$REPO/pulls/N/reviews" --paginate
-gh api "repos/$REPO/issues/N/comments" --paginate  # 일반 코멘트. 이전 리뷰의 링크 코멘트가 여기 있다
-gh pr diff N --name-only
-gh pr view N --json body --jq .body | grep -oE '(Refs|Closes|Fixes|Resolves)[^#]*#[0-9]+' | grep -oE '[0-9]+' | sort -u \
-  | xargs -I{} gh issue view {} --json number,title,body                       # 연결 이슈. 인수 조건이 계약이다
+SK=<이 스킬의 base 디렉터리>; "$SK/scripts/prepare.sh" N
 ```
 
+스크립트 하나가 1단계(PR 메타 수집)와 2단계(산출물 폴더와 PR head worktree)를 한다. 산출물 폴더는 `S="${PR_REVIEW_DIR:-$HOME/.pr-reviews}/prN"` 이다. 레포는 `gh repo view` 로 정하고, `REVIEW_REPO` 환경변수로 바꿀 수 있다.
+
+| 하는 일 | `$S` 에 남는 파일 |
+|---|---|
+| PR 메타, 체크, 인라인 코멘트(리뷰 봇·저자 답글 포함), 리뷰, 일반 코멘트 수집 | `prN-meta.json` · `prN-checks.txt` · `prN-gh-inline.ndjson` · `prN-gh-reviews.ndjson` · `prN-gh-comments.ndjson` |
+| 본문의 `Refs`·`Closes`·`Fixes`·`Resolves` 가 가리키는 이슈 수집. 인수 조건이 계약이다 | `prN-issues.ndjson` |
+| base 와 PR head fetch, PR head worktree 생성(이전 worktree 는 비운다), merge-base | `prN-wt/` |
+| 테스트를 뺀 diff, 테스트 diff, 변경 파일 목록 | `prN-src.diff` · `prN-tests.diff` · `prN-files.txt` |
+
+표준 출력은 요약이다: 레포(`REPO`), 제목, base(`BASE`), head, merge-base(`B`), 변경 크기, 최상위 디렉터리, 재리뷰 여부, 변경 파일, 실패한 체크, 연결 이슈 제목, PR 본문, 코멘트 한 줄씩. 원문이 필요하면 `$S` 의 파일에서 필요한 부분만 읽는다. 원문 전체를 대화에 싣지 않는다.
+
+- 요약의 변경 크기를 적어 둔다. 3단계가 이 수로 적대 검토 여부를 정한다.
+- 요약의 봇 인라인 코멘트는 한 줄로 줄인 것이다. 확인할 후보는 `prN-gh-inline.ndjson` 에서 원문을 읽는다.
 - `baseRefName` 을 `BASE` 로 적어 둔다. 스택 PR 이면 기본 브랜치가 아니다.
 - 연결 이슈의 **인수 조건**을 4단계 지도의 규칙·적용 범위에 옮겨 적는다. 메이저 판정의 "계약"에는 이 인수 조건이 들어간다. 연결 이슈가 없으면 그 사실을 지도에 적는다.
-- 리뷰 봇(CodeRabbit 등)의 코멘트는 후보 목록이다. 후보마다 `$S/prN-candidates.md` 에 한 줄(출처 · 후보 · 처리는 비워 둠)을 적는다. 내 발견과 겹치면 "<봇 이름> 도 지적" 표시를 단다.
+- 리뷰 봇(CodeRabbit 등)의 코멘트는 후보 목록이다. 후보마다 후보 처리표(`candidates.rows`)에 한 행을 적는다. 내 발견과 겹치면 "<봇 이름> 도 지적" 표시를 단다.
 - `gh pr checks` 의 실패는 적어 두고 8단계에서 기존 실패인지 가른다. 여기서 PR 결함으로 적지 않는다.
 - 본문의 "변경 사항"을 파일 목록과 대조한다. 본문이 말하는 변경이 diff 에 없으면 `git log origin/$BASE --oneline -- <path>` 로 이미 들어갔는지 확인한다.
 - 변경 파일이 속한 서브트리마다 **레포 프로필**을 확정한다(아래 "레포 프로필" 절). 5·6·8단계의 명령은 전부 이 프로필에서 읽는다.
 - 산출물 폴더(2단계 `$S`)에 이전 산출물이 있거나 GitHub 에 이전 리뷰가 있으면 **재리뷰**다. 아래 "재리뷰" 절을 지금부터 겹쳐 적용한다.
 
-### 2. 산출물 폴더와 PR head worktree — 세션 디렉터리
-
-```bash
-S="${PR_REVIEW_DIR:-$HOME/.pr-reviews}/prN"; BASE=<1단계 baseRefName>
-mkdir -p "$S"
-git fetch origin "$BASE" "pull/N/head:refs/remotes/origin/pr-N"
-[ -d "$S/prN-wt" ] && git worktree remove --force "$S/prN-wt"      # 재리뷰면 이전 worktree 를 비운다
-git worktree add "$S/prN-wt" origin/pr-N --detach
-B=$(git merge-base "origin/$BASE" origin/pr-N)
-git diff "$B"...origin/pr-N -- ':!**/tests/**' > "$S/prN-src.diff"
-git diff "$B"...origin/pr-N -- '**/tests/**'   > "$S/prN-tests.diff"
-```
-
 `$S` 는 세션이 끝나도 남는다. scratchpad 는 세션 중 사라질 수 있으므로 쓰지 않는다. 재리뷰면 같은 `$S` 를 쓴다 — 덮어쓰기 전에 아래 "재리뷰" 절의 읽기 순서를 먼저 마친다. worktree 에는 설치된 의존성이 없다. 프로필의 「의존성 준비」대로 준비한다.
 
-### 재리뷰 — 이전 리뷰가 있을 때, 1~10단계에 겹쳐 적용
+### 재리뷰 — 이전 리뷰가 있을 때
 
-이전 리뷰는 내 `$S` 산출물, GitHub 에 올라간 이전 리뷰(다른 세션·다른 사람 것 포함), 이전 Artifact 셋 중 어느 것이어도 된다. 기억으로 재구성하지 않는다.
-
-1. **읽기 순서** — `$S/prN-published.json`(이전 head·리뷰 id) → `$S/prN-decisions.md`·`$S/prN-review.html`(이전 항목 전부, 관찰 포함) → 1단계에서 받은 이전 리뷰 본문·인라인·저자 답글 → 로컬 보고서가 없으면 `$S/prN-artifact-url.txt` 의 Artifact 를 `read` 한다. 이전 항목은 전부 후보 처리표에 "출처: 이전 리뷰" 로 올린다.
-2. **상태표** `$S/prN-rereview.md` — 이전 항목마다 한 줄: ID · 이전 분류 · 새 head 상태(**해소** / **잔존** / **결정으로 내림**) · 확인 방법. 해소 = 이전 재현 테스트가 새 head 에서 실패한다(결함 동작이 사라졌다) 또는 git 대조(고친 커밋 sha). 잔존 = 보고서에 그대로 옮기고 chip `이전 리뷰 유지`. 결정으로 내림 = 저자 답글("의도적")·제품 결정으로 결함에서 내려 6절 관찰로 옮기고 chip `결정으로 내림` + 출처. 이전 관찰도 전부 표에 올린다 — 빠뜨리기 가장 쉬운 것이 관찰이다.
-3. **새 발견**은 보통 절차(4~7단계)로 찾는다. 결정으로 내린 항목이 구조 원인의 결함 2건에 들어 있었으면 원인도 다시 센다(규칙 6). **새 발견마다 회귀 사슬을 본다** — `git log <이전 head>..<새 head> -- <결함 파일>` 로 그 줄을 넣은 커밋을 찾고, 그 커밋이 이전 항목의 수정이면 `prN-rereview.md` 에 「이전 ID → sha → 새 ID」 한 줄을 적는다. 사슬이 있으면 그 밑의 선택지를 전부 적어 본다 — 이전 head 의 동작, 새 head 의 동작, 둘을 다 지키는 길. 올릴지는 「결정 필요」 절의 조건으로 정한다(규칙 15). 결정 필요로 올린 같은 질문에서 두 번째 사슬이 나오면 판정은 "구조 재검토 필요"다.
-4. **보고서** — 읽기 순서를 마친 뒤 `prN-map.md`·`prN-decisions.md`·`prN-review.html`·초안 세 파일은 새 head 기준으로 덮어쓴다. 덮어쓰기 전에 이전 판본을 `$S/prev-<이전 head 7자>/` 로 옮긴다. 판정 상자 첫 줄에 "재리뷰: <이전 head 7자> → <새 head 7자>". 8절 검증에 상태표를 옮긴다.
-5. **게시** — 새 요약 리뷰를 만들지 않는다. `reference/publish.md` 의 재리뷰 명령으로 이전 리뷰 본문 PUT, 해소·내린 항목의 인라인 DELETE, 새 크리티컬·메이저만 새 인라인 리뷰, 링크 코멘트 PATCH 를 한다. id 는 전부 `prN-published.json` 에서 읽는다.
+같은 PR 에 이전 리뷰가 있으면 `$SK/reference/rereview.md` 를 읽고 1~10단계에 겹쳐 적용한다. 새 발견은 이전 head 와 새 head 사이의 diff 와 code-review 의 후보에서 찾는다. 3단계의 code-review 는 그대로 `high` 로 호출하고, 적대 검토는 띄우지 않는다.
 
 ### 3. 후보 수집 — 1단계 직후 바로
 
-`Skill(code-review, args="N high")` 를 **1단계가 끝나는 즉시** 호출한다. 30분 넘게 걸릴 수 있어 늦게 부르면 초안 승인 뒤에 도착한다. 백그라운드 에이전트로 돌고 세션 디렉터리를 쓴다. `--comment`·`--fix` 는 넘기지 않는다. 끝난 뒤 `git -C "$W" rev-parse HEAD` 가 시작 때와 같은지 본다 — code-review 가 세션 체크아웃을 PR 브랜치로 바꿔 둘 수 있다. 다르면 `git checkout --detach <원래 sha>` 로 되돌린다. 도구 목록에 `Skill` 이 없는 환경이면 이 단계를 건너뛰고 후보는 5단계에서 직접 모은다. 결과는 후보다. 도착하면 후보마다 `$S/prN-candidates.md` 에 한 줄을 적는다. 5·6단계에서 직접 확인하기 전에는 보고서에 넣지 않는다. 기각한 후보도 이유와 함께 표에 남긴다 — 다음 리뷰어가 같은 후보를 다시 조사하지 않게 하기 위해서다.
+`Skill(code-review, args="N high")` 를 **1단계가 끝나는 즉시** 호출한다. 30분 넘게 걸릴 수 있어 늦게 부르면 초안 승인 뒤에 도착한다. 백그라운드 에이전트로 돌고 세션 디렉터리를 쓴다. `--comment`·`--fix` 는 넘기지 않는다. 끝난 뒤 `git -C "$W" rev-parse HEAD` 가 시작 때와 같은지 본다 — code-review 가 세션 체크아웃을 PR 브랜치로 바꿔 둘 수 있다. 다르면 `git checkout --detach <원래 sha>` 로 되돌린다. 도구 목록에 `Skill` 이 없는 환경이면 이 단계를 건너뛰고 후보는 5단계에서 직접 모은다. 결과는 후보다. 도착하면 후보마다 후보 처리표에 한 행을 적는다. 5·6단계에서 직접 확인하기 전에는 보고서에 넣지 않는다. 기각한 후보도 이유와 함께 표에 남긴다 — 다음 리뷰어가 같은 후보를 다시 조사하지 않게 하기 위해서다.
 
-**pstack interrogate(적대 리뷰)** — code-review 호출 직후 같은 턴에 돌린다. 스킬 파일을 찾는다:
+**적대 검토(pstack interrogate)** — 다음 중 하나에 해당할 때만 한다. 절차는 `$SK/reference/adversarial.md` 에 있고, 해당할 때 읽는다.
 
-```bash
-ls "$HOME"/.claude/plugins/cache/cursor-plugins/pstack/*/skills/interrogate/SKILL.md 2>/dev/null | sort -V | tail -1
-```
+| 조건 | 띄우는 때 |
+|---|---|
+| 변경 크기가 400줄 이상이다(1단계) | code-review 호출 직후 같은 턴 |
+| 변경 크기가 400줄 미만이고, 후보 수집이나 5단계 점검에서 사실이라면 크리티컬 또는 메이저인 후보가 나왔다 | 그 후보가 나온 때 |
+| 사용자가 적대 검토를 요청했다 | 요청받은 때 |
 
-파일이 없으면(pstack 미설치) 이 소스를 건너뛰고 `$S/prN-candidates.md` 머리에 "interrogate: 미설치" 라고 적는다(설치 명령은 「플러그인 사전 고지」 절). 있으면 그 파일과, 같은 플러그인 폴더의 `docs/harness/claude-code.md`(Cursor 이름 → Claude Code 대응표)와 `skills/arena/SKILL.md` 를 읽고, interrogate 가 시키는 대로 arena Phase A 3·4항 → Phase B → Phase F 를 돌린다(Phase C·D·E 는 건너뛴다). Claude Code 의 `Skill` 도구는 pstack 스킬을 거부하고, interrogate 는 `disable-model-invocation` 이라 사용자가 부르지 않으면 모델이 꺼내지 못한다. 이 절차가 그 호출을 대신한다. 이 스킬에 맞춘 대응:
-
-- 범위는 1단계의 PR 본문·커밋 로그와 `git -C "$S/prN-wt" diff "$B"...HEAD` 다. 의도는 PR 본문에서 한 문단으로 적는다(interrogate 의 in-your-own-words 단계). 불분명해도 사용자에게 묻지 않고, PR 본문에 적힌 범위까지만 의도로 둔다.
-- 적대자(Phase A 3항)는 `~/.claude/rules/pstack-models.md`(`/pstack:setup-pstack` 이 쓰는 파일)의 `interrogate reviewers` 줄 항목 수만큼 띄운다(파일이나 줄이 없으면 arena 기본값 2명). `subagent_type: "general-purpose"`, `model`·`effort` 는 그 항목을 따른다(`opus xhigh` → `model: "opus"`, `effort: "xhigh"`; `inherit-parent`·`auto` 면 `model` 생략). 적대자마다 자기 worktree(Phase A 4항)를 준다: `git worktree add "$S/prN-adv-<k>" origin/pr-N --detach`. 그 worktree 에도 프로필의 「의존성 준비」를 적용한다. 브리프는 interrogate 의 것을 그대로 쓴다 — "Break this change. Prove each finding with a run against the real code… Report each finding with a title, the exact command, the output it printed, and the output the intent requires. Leave out anything you did not run… No findings is a valid result" — 에 범위·의도·자기 worktree 경로와 "재현 파일은 그 worktree 의 tests/ 아래에만 만들고 다른 파일은 고치지 않는다" 를 붙인다. 모두 한 메시지에서 띄운다(Phase B).
-- Codex CLI 가 있으면 적대자 중 마지막 하나(k = 적대자 수)는 서브에이전트 대신 `codex exec` 로 돌린다. 브리프는 같은 것을 stdin 으로 넘기고, Claude 적대자와 같은 턴에 백그라운드로 띄운다. 모델은 리뷰어의 `~/.codex/config.toml` `model` 기본값이고 `-m` 으로 바꿀 수 있다. 출처에 적을 모델 이름은 `-m` 값, 없으면 `python3 -c 'import tomllib,os;print(tomllib.load(open(os.path.expanduser("~/.codex/config.toml"),"rb"))["model"])'` 로 읽는다.
-
-  ```bash
-  printf '%s' "$BRIEF" | codex exec -C "$S/prN-adv-<k>" --sandbox workspace-write --ephemeral -o "$S/prN-adv-<k>-codex.md" - 2>&1 | tee "$S/prN-adv-<k>-codex.log"
-  ```
-
-  `-o` 파일이 그 적대자의 보고서다. 처리(Phase F 재실행, 후보 처리표, worktree 점검·삭제)는 Claude 적대자와 같다.
-- 끝난 뒤 적대자 worktree 마다 `git status --porcelain` 으로 재현 파일 밖의 변경이 없는지 본다. 발견마다 재현 파일을 `$S/prN-wt` 의 같은 디렉터리로 복사하되 이름을 `zz_prN_review_repro_adv<k>_<label>` 이 들어간 이름(Python 은 `test_zz_prN_review_repro_adv<k>_<label>.py`, JS·TS 는 `zz_prN_review_repro_adv<k>_<label>.test.tsx`)으로 바꾼다 — 그래야 8단계 lint 제외와 11단계 복사가 그 파일을 잡는다 — 그리고 적힌 명령을 그 이름으로 다시 돌려(Phase F) 출력이 같고 그 실패가 의도를 깨뜨릴 때만 후보로 남긴다. 같은 원인의 발견은 하나로 합친다.
-- 남긴 발견을 후보 처리표에 올린다. 출처는 `interrogate(<적대자 모델>)`(Codex 면 `interrogate(codex <모델>)`) 로 적고, 둘 이상의 적대자가 독립적으로 낸 항목에는 `합의` 를 붙인다. 적대자마다 버린 발견 수와 이유를 표 머리에 한 줄로 적는다(interrogate 의 Dropped). 5·6단계에서는 합의 항목부터 확인한다.
-- 규칙 1·4 는 그대로다. interrogate 지적도 6단계 재현 전에는 보고서에 넣지 않는다. 판정은 7단계가 한다. 적대자 worktree 는 11단계에서 `prN-wt` 와 함께 지운다.
+적대자 수는 어느 조건이든 같다 — `interrogate reviewers` 줄의 항목 수(없으면 arena 기본값 2명)이고, Codex CLI 가 있으면 마지막 하나는 Codex 다. 사용자가 수를 정해 요청했으면 그 수다. 재리뷰에서는 띄우지 않는다. 어느 조건에도 해당하지 않으면 건너뛰고 후보 처리표의 `candidates.note` 에 「적대 검토: 건너뜀(조건 미충족)」 이라고 적는다. pstack 이 없으면 「interrogate: 미설치」 라고 적는다.
 
 ### 4. 구조 파악 — PR head worktree
 
@@ -275,9 +263,25 @@ git -C "$S/prN-wt" diff "$B"...HEAD -- <계약 설정 파일>           # 레포
 5. **판정 반영** — 원인이 하나라도 있으면 보고서 1절이 구조 진단이고 요약 리뷰에도 구조 단락이 들어간다(10단계 순서). 근본 수정이 PR 범위를 넘으면 "후속 Story + 이 PR 은 증상 패치" 선택지를 주고, 어느 쪽인지 PR 본문에 적어 달라고 요청한다. 증상 패치를 권하지 않는 원인이 있으면 판정은 "구조 재검토 필요"다.
 6. 원인 밖의 결함은 국소 결함으로 표시한다.
 
+### 항목 JSON — 확인하는 순간 적는다(1~8단계)
+
+리뷰의 기록은 `$S/prN-items.json` 하나다. 후보 처리표, 항목, 결정 기록, 결정 필요, 재리뷰 상태표, 검증 결과가 전부 이 파일의 칸이다. 형식은 `$SK/reference/items.md` 에 있다 — 첫 줄을 적기 전에 읽는다. 9단계에서 기억으로 재구성하지 않는다 — 지도를 먼저 그리는 것과 같은 이유다.
+
+| 적는 때 | 칸 |
+|---|---|
+| 후보가 도착했을 때(1·3단계), 후보를 반영·기각했을 때 | `candidates` |
+| 결함·관찰을 재현 또는 대조로 확인했을 때(5·6단계) | `items[]` |
+| 제안을 정했을 때 | 그 항목의 `proposal` · `decision` |
+| 구조 원인을 세웠을 때(7단계) | `causes[]` 와 항목의 `cause` |
+| 모든 선택지가 무언가를 잃는 선택을 올릴 때 | `questions[]` 와 항목의 `question` |
+| 재리뷰에서 이전 항목의 상태를 정했을 때 | `rereview.previous` · 항목의 `regression_of` |
+| 기계 검증과 안전 사실을 돌렸을 때(6·8단계) | `verification` · `architecture` |
+
+형식이 맞는지는 도중에도 `render-report.py` 를 돌려서 확인할 수 있다. 4단계 지도(`prN-map.md`)는 따로 둔다.
+
 ### 결정 기록 — 제안을 정하는 순간(5·6·7단계)
 
-제안 한 줄이 나올 때마다 `$S/prN-decisions.md` 에 항목 chip(`M5`, `원인 A` 같은 ID) 아래 다음 6항을 적는다. 9단계에서 기억으로 재구성하지 않는다 — 지도를 먼저 그리는 것과 같은 이유다. 6항 중 하나라도 비면 그 제안은 적지 않고 결함만 적는다(규칙 11).
+제안 한 줄이 나올 때마다 `prN-items.json` 의 그 항목(`M5`, `원인 A` 같은 ID) `decision` 칸에 다음 6항을 적는다. 칸 이름은 `reference/items.md` 에 있다. 6항 중 하나라도 비면 그 제안은 적지 않고 결함만 적는다(규칙 11).
 
 | 항 | 적는 것 |
 |---|---|
@@ -292,33 +296,7 @@ git -C "$S/prN-wt" diff "$B"...HEAD -- <계약 설정 파일>           # 레포
 
 ### 결정 필요 — 대안이 서로 다른 것을 희생할 때(5·6·7단계, 재리뷰)
 
-**살펴볼 신호** — 결정 기록의 「대안」 줄을 쓰다가 다음 중 하나가 보이면 선택지를 전부 적어 본다. 신호는 조건이 아니다.
-
-- 채택한 대안이 다른 계약·불변식을 깨뜨린다(기존 테스트가 실패하거나, 다른 문서 문장과 어긋난다).
-- 기각한 대안의 기각 이유가 "틀려서"가 아니라 "다른 것을 잃어서"다.
-- 재리뷰에서 회귀 사슬이 나왔다.
-- 답이 코드가 아니라 제품·운영에 있다(누가 알람을 받는가, 어느 호출자가 우선인가, 낡은 캐시를 얼마나 참는가).
-
-**올리는 조건** — 둘 다 참일 때만 결정 필요 항목 `Q n` 으로 올린다(규칙 15). `$S/prN-questions.md` 에 적고 보고서 0절로 옮긴다.
-
-1. 선택지를 전부 적었을 때 **모든 선택지의 「잃는 것」 칸이 비지 않는다.** 구현 비용(바뀌는 파일·줄 수, 인자 하나 추가)은 잃는 것으로 세지 않는다 — 세는 것은 사용자가 보는 동작, 문서에 적힌 계약, 운영 부담이다.
-2. 그 「잃는 것」을 재현 또는 코드 대조로 확인했다(규칙 12).
-
-잃는 것이 없는 선택지가 있으면 그것을 일반 제안으로 적고, 나머지 선택지는 결정 기록의 「기각」 줄로 간다. 한 결함 안에 코드 수정과 운영 결정이 섞여 있으면 가른다 — 코드 수정은 제안으로, 운영 결정만 결정 필요로 올린다(예: 로그 수준을 고치는 것은 제안, 그 로그에 알람을 누가 거는가는 결정 필요).
-
-항목 하나의 모양:
-
-| 칸 | 적는 것 |
-|---|---|
-| 질문 | 한 문장. "무엇을 우선하는가" 꼴로 적는다 |
-| 선택지 | 2~4개. 선택지마다 **얻는 것 · 잃는 것 · 그 선택에서 남는 결함 ID**. 현재 head 가 고른 선택지에 「현재」를 붙인다. 잃는 것은 재현 또는 코드 대조로 확인한 것만 적는다(규칙 12) |
-| 묶인 항목 | 이 결정이 정해져야 고칠 수 있는 결함 ID 와, 재리뷰면 회귀 사슬 |
-| 결정자 | 저자 · 제품 · 인프라 중 누구의 결정인가 |
-| 리뷰어 의견 | 있으면 한 줄과 근거. 없으면 "의견 없음". 의견은 제안이 아니다 — 결정자가 고른다 |
-
-- 결정에 묶인 결함은 심각도대로 2절·5절에 그대로 두되, 제안 칸에는 "Q n 결정 뒤"와 선택지별로 그 결함이 어떻게 되는지를 적는다. 한 선택지 안에서만 성립하는 수정안은 그 선택지 아래에 적는다.
-- 결정 필요가 하나라도 있으면 요약 리뷰는 저자에게 **수정 전에 답을 먼저** 달라고 요청한다. 답이 오면 다음 재리뷰의 상태표에 「결정됨: Q n = 선택지 X(출처)」로 적고, 그 선택이 잃는 것으로 적혀 있던 항목은 `결정으로 내림` 이다.
-- 결정 필요 항목에는 인라인 코멘트를 달지 않는다. 요약 본문에 둔다.
+결정 기록의 「대안」 줄을 쓰다가 채택한 대안이 다른 계약·불변식을 깨뜨리거나, 기각 이유가 「다른 것을 잃어서」이거나, 재리뷰에서 회귀 사슬이 나왔거나, 답이 제품·운영에 있으면 `$SK/reference/decision-needed.md` 를 읽는다. 올리는 조건과 항목의 모양이 그 파일에 있다. 조건은 규칙 15 다 — 모든 선택지가 무언가를 잃을 때만 `Q n` 으로 올린다.
 
 ### 8. 기계 검증 — PR head worktree 의 `<sub>/`
 
@@ -326,7 +304,7 @@ git -C "$S/prN-wt" diff "$B"...HEAD -- <계약 설정 파일>           # 레포
 
 ```bash
 <lint 명령> ; <format 검사 명령>                                   # 재현 테스트 파일(*zz_prN_review_repro*)은 범위에서 뺀다
-<test 명령> <suite> 2>&1 | tee "$S/prN-suite-<sub>.log"            # suite = diff 에 든 테스트 디렉터리 + 변경 모듈을 덮는 테스트 디렉터리
+<test 명령> <suite> > "$S/prN-suite-<sub>.log" 2>&1; tail -40 "$S/prN-suite-<sub>.log"            # 규칙 16. suite = diff 에 든 테스트 디렉터리 + 변경 모듈을 덮는 테스트 디렉터리
 ```
 
 재현 테스트 파일은 리뷰어의 것이므로 lint·format 범위에서 뺀다(예: `ruff check --exclude '*review_repro*'`). 로그는 규칙 13 대로 원문이다. `<sub>` 가 `.` 이면 로그 이름은 `prN-suite-root.log` 로 쓴다.
@@ -335,7 +313,7 @@ git -C "$S/prN-wt" diff "$B"...HEAD -- <계약 설정 파일>           # 레포
 ```bash
 S="${PR_REVIEW_DIR:-$HOME/.pr-reviews}/prN"; BASE=<1단계 baseRefName>
 [ -d "$S/prN-base" ] || git worktree add "$S/prN-base" "origin/$BASE" --detach
-(cd "$S/prN-base/<sub>" && <같은 러너> <실패한 테스트 id 들>) 2>&1 | tee "$S/prN-base-fail.log"
+(cd "$S/prN-base/<sub>" && <같은 러너> <실패한 테스트 id 들>) > "$S/prN-base-fail.log" 2>&1; tail -40 "$S/prN-base-fail.log"
 ```
 
 - base 에서도 실패 → chip `기존 실패`. 판정 수에 세지 않고 8절 검증 표에 "기존 실패 n건(base 동일)" 로 적는다. 이 PR 의 결함으로 적지 않는다.
@@ -344,12 +322,17 @@ S="${PR_REVIEW_DIR:-$HOME/.pr-reviews}/prN"; BASE=<1단계 baseRefName>
 
 ### 9. HTML 보고서 — PR 마다 Artifact 하나
 
-보고서 모양은 이 스킬 폴더의 템플릿이 정한다. `cp "$SK/report-template.html" "$S/prN-review.html"` 로 복사한 뒤 채운다. Artifact 가 있는 환경과 없는 환경이 같은 파일을 만들고, 다른 점은 발행 URL 유무뿐이다. 템플릿의 CSS·절 순서·항목 행·`details.why` 상자를 바꾸지 않고, 템플릿 안의 HTML 주석(`<!-- -->`)은 채운 뒤 지운다. 그림은 1절 `<figure>` 의 인라인 SVG 자리에 "지금 / 제안" 두 줄 흐름을 그린다. 제목은 `PR #NNNN <주제> 리뷰`. 구조는 고정이다.
+보고서와 코멘트 초안은 `scripts/render-report.py` 가 `$S/prN-items.json` 과 `report-template.html` 에서 만든다. HTML 과 초안을 손으로 쓰거나 고치지 않는다. 고칠 것이 있으면 JSON 을 고치고 다시 만든다. 템플릿 파일은 읽지 않는다.
 
-1. 판정 상자 — 판정 한 줄, **결정 필요 한 줄(Q 수와 질문 요약, 없으면 "없음")**, 중복·미재사용 요약, 아키텍처 요약, 구조 요약(원인 수, 근본 수정이 PR 범위를 넘는지), 검증 방식("문제는 전부 재현 테스트로 확인"), 안전 사실 한 줄(증명됨 n/5 또는 미증명).
-2. 카운트 타일 — 결정 필요 · 구조 원인 · 크리티컬 · 메이저 · 중복·미재사용 · 아키텍처 · 기타 마이너 · 재현 테스트 N/N · 기존 테스트.
-3. 절: **0 결정 필요(Q 마다 질문 · 선택지 표 · 묶인 항목 · 결정자 · 리뷰어 의견. 재리뷰면 회귀 사슬 표. 없으면 "없음" 한 줄)** → 1 구조 진단(원인마다 증거 · 그림 · 근본 수정 | 증상 패치 두 칸) → 2 크리티컬·메이저 → 3 중복·미재사용 → 4 아키텍처 계약(표 + 발견) → 5 기타 마이너 → 6 관찰(판정 수 제외) → 7 재사용을 잘한 곳 → 8 검증(기계 검증 표 · 재현 테스트 파일별 로그 · 기존 실패 · 안전 사실과 사다리 단계 · 확인하고 해소한 위험 표(사다리 4 이상만) · PR 테스트 변이 실행 결과 · 후보 처리표 · 재리뷰면 이전 항목 상태표). 원인이 0개면 1절은 "구조 진단 — 원인 없음. 결함은 전부 국소다" 한 줄이다.
-4. 항목마다: 심각도 또는 축 chip + 확인 방법 chip + where(파일:줄) + 재현 note(테스트 이름 + 관측값) + 제안 1개(규칙 11 로 확인한 것만) + 제안 근거 상자(템플릿의 `details.why`). 안에는 그 항목의 결정 기록 6항을 `prN-decisions.md` 에서 옮겨 적는다. 1절의 근본 수정·증상 패치 칸에도 같은 상자를 둔다. 제안이 없는 항목에는 상자도 없다. 중복 항목의 증거는 코드 조각이 여러 줄이면 템플릿의 `.compare` 블록(`dupcheck.py --html` 출력을 그대로 붙인다 — 조각마다 `figure`+`pre`, 캡션에 파일:줄, 최장 공통 구간 `<mark>`)으로, 한 줄짜리 조각들은 `pre` 하나에 줄마다 주석으로 적는다. 두 조각을 공백으로 맞춘 2단 `pre` 는 쓰지 않는다.
+```bash
+SK=<이 스킬의 base 디렉터리>; S="${PR_REVIEW_DIR:-$HOME/.pr-reviews}/prN"
+python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
+```
+
+1. 스크립트가 만드는 것 — `prN-review.html` · `prN-comments.md` · `prN-review.json`, 재리뷰면 `prN-review-body.json`, Artifact URL 을 주면 `prN-link-comment.md`. 판정 상자, 카운트 타일, 0~8절의 순서, 항목 행, 제안 근거 상자, 요약 리뷰 표, 인라인 본문은 스크립트가 JSON 에서 계산한다. Artifact 가 있는 환경과 없는 환경이 같은 HTML 을 만든다.
+2. 리뷰어가 쓰는 것 — JSON 의 내용과 그림이다. 그림은 `structure.figure_svg` 에 "지금 / 제안" 두 줄 흐름을 인라인 SVG 로 적는다. 제목은 `title` 칸이고 보고서에는 `PR #NNNN <title> 리뷰` 로 나온다.
+3. 입력이 틀리면 스크립트가 틀린 칸을 전부 나열하고 파일을 만들지 않는다. 판정과 항목 수의 불일치, 결함 2건 미만의 구조 원인(규칙 6), 결정 기록 없는 제안(규칙 11), 사다리 3 이하의 해소한 위험(규칙 14), 인라인 위치 없는 크리티컬·메이저도 오류다. 오류는 JSON 에서 고친다.
+4. 순서 — URL 없이 한 번 만들어 점검하고 발행한 뒤, 받은 URL 을 넣어 다시 만든다. 두 번째 실행이 요약 리뷰의 링크 박스와 `prN-link-comment.md` 를 더한다.
 5. **발행 전 기계 점검** — `python3 "$SK/scripts/check-report.py" "$S/prN-review.html"`. 남은 템플릿 주석·자리표시자가 있으면 실패다. 이어서 나오는 추측 표현 후보 목록은 문장마다 읽는다. 결과 주장이면 확인한 사실로 바꾸거나 지운다. 기능 설명("테스트에서 시계를 바꿔 끼울 수 있다")은 남겨도 된다. 통과할 때까지 반복한다.
 
 **Artifact 없는 환경 — 발행하지 않는다.** `open "$S/prN-review.html"` 로 브라우저에 연다. `prN-artifact-url.txt` 는 만들지 않는다. URL 을 지어내지 않는다. 10단계의 링크 박스와 링크 전용 코멘트를 생략하고 9단계는 끝난다.
@@ -371,11 +354,11 @@ cp "$S/prN-review.html" "$W/.review/prN-review.html"
 
 ### 10. 코멘트 초안
 
-파일 세 개를 만든다. 게시하지 않는다. Artifact 없는 환경이면 `prN-link-comment.md` 는 만들지 않고 두 개다. 본문 형식(인라인 3항 · 요약 리뷰 8항 순서 · 링크 전용 코멘트)은 `$SK/reference/publish.md` 에 있다 — 초안을 쓰기 전에 읽는다.
+초안은 9단계의 스크립트가 만든다. 직접 쓰지 않고, 게시하지 않는다. 본문 형식(인라인 3항 · 요약 리뷰 8항 순서 · 링크 전용 코멘트)은 `$SK/reference/publish.md` 가 정본이고 스크립트가 그 형식으로 만든다.
 
-- `$S/prN-review.json` — `gh api` 입력. `{"commit_id": "<head sha>", "event": "COMMENT", "body": "<요약 리뷰 본문>", "comments": [{"path", "line", "side": "RIGHT", "body"}]}`. `comments` 에는 **크리티컬·메이저만** 넣는다. 없으면 빈 배열이다. 재리뷰면 요약 본문은 `$S/prN-review-body.json`(`{"body": "…"}`, PUT 입력)에 따로 두고, `prN-review.json` 에는 새 인라인만 둔다.
-- `$S/prN-link-comment.md` — 마지막 코멘트, 보고서 링크 전용. Artifact 가 있는 환경에서만 만든다.
-- `$S/prN-comments.md` — 사람이 읽는 초안. 위 둘의 내용을 한 파일에 모은다.
+- `$S/prN-review.json` — `gh api` 입력. `comments` 에는 **크리티컬·메이저만** 들어간다. 재리뷰면 요약 본문은 `$S/prN-review-body.json`(PUT 입력)에 따로 있고, `prN-review.json` 에는 새 인라인만 있다.
+- `$S/prN-link-comment.md` — 마지막 코멘트, 보고서 링크 전용. Artifact URL 을 준 실행에서만 생긴다.
+- `$S/prN-comments.md` — 사람이 읽는 초안. 사용자에게 보여 주기 전에 읽는다.
 
 **인라인 코멘트** — 크리티컬·메이저에만 단다. 마이너·중복·미재사용·아키텍처·관찰은 인라인으로 달지 않는다 — 요약 표에 한 줄씩 적고 자세한 것은 보고서 링크로 보낸다. 구조 문제는 인라인이 아니라 요약 본문에 둔다.
 
@@ -383,7 +366,7 @@ cp "$S/prN-review.html" "$W/.review/prN-review.html"
 
 ```bash
 SK=<이 스킬의 base 디렉터리>; S="${PR_REVIEW_DIR:-$HOME/.pr-reviews}/prN"
-python3 "$SK/scripts/check-report.py" "$S/prN-comments.md" "$S/prN-review.json" "$S/prN-link-comment.md" "$S/prN-decisions.md"   # 추측 표현. 결과 주장이 하나라도 남으면 게시하지 않는다
+python3 "$SK/scripts/check-report.py" "$S/prN-comments.md" "$S/prN-review.json" "$S/prN-link-comment.md"   # 추측 표현. 결과 주장이 하나라도 남으면 게시하지 않는다
 gh pr diff N | python3 "$SK/scripts/check-inline-lines.py" "$S/prN-review.json"                                          # line·start_line 이 hunk 밖이면 리뷰 POST 전체가 422
 ```
 
@@ -400,7 +383,7 @@ for d in "$S"/prN-adv-*; do [ -d "$d" ] && git worktree remove --force "$d"; don
 git update-ref -d refs/remotes/origin/pr-N
 ```
 
-승인 전에는 worktree 를 지우지 않는다. 재현 재실행·수정이 필요할 수 있다. `$S` 에 남는 것: `prN-map.md`, `prN-decisions.md`, `prN-questions.md`(결정 필요가 있을 때만), `prN-candidates.md`, `prN-rereview.md`(재리뷰 때만), `prN-review.html`, `prN-artifact-url.txt`(Artifact 발행 때만), `prN-review.json`, `prN-review-body.json`(재리뷰 때만), `prN-link-comment.md`(Artifact 발행 때만), `prN-comments.md`, `prN-published.json`, 재현 파일 전부, `prN-repro-<label>.log` 전부, `prN-safety.log`(안전 사실을 돌렸을 때만), `prN-mutation-<label>.log` 전부(PR 테스트 점검), `prN-suite-<sub>.log`, `prN-base-fail.log`(실패가 있었을 때만), `prN-dup.log`, diff 두 개.
+승인 전에는 worktree 를 지우지 않는다. 재현 재실행·수정이 필요할 수 있다. `$S` 에 남는 것: `prepare.sh` 가 저장한 파일, `prN-map.md`, `prN-items.json`, `prN-review.html`, `prN-artifact-url.txt`(Artifact 발행 때만), `prN-review.json`, `prN-review-body.json`(재리뷰 때만), `prN-link-comment.md`(Artifact 발행 때만), `prN-comments.md`, `prN-published.json`, 재현 파일 전부, `prN-repro-<label>.log` 전부, `prN-safety.log`(안전 사실을 돌렸을 때만), `prN-mutation-<label>.log` 전부(PR 테스트 점검), `prN-suite-<sub>.log`, `prN-base-fail.log`(실패가 있었을 때만), `prN-dup.log`, diff 두 개.
 
 ## 레포 프로필
 
@@ -435,7 +418,7 @@ git update-ref -d refs/remotes/origin/pr-N
 
 1. 1단계 뒤 — 변경이 두 서브트리에 걸치거나 `baseRefName` 이 기본 브랜치가 아니면, 비교 기준과 검증 범위를 확인한다. 프로필에서 「기계 검증」 명령을 찾지 못했으면 쓸 명령을 묻는다.
 2. 9단계 뒤 — 첫 발행이면 Artifact URL 을 주고 공개 범위(링크가 있는 모든 사용자) 설정 여부를 묻는다. 같은 URL 재발행이면 URL 만 주고 묻지 않는다. Artifact 없는 환경이면 로컬 파일 경로를 주고 묻지 않는다.
-3. 10단계 뒤 — 초안 세 파일 경로와 채팅 요약을 보여 주고 게시 승인을 묻는다.
+3. 10단계 뒤 — 초안 파일 경로와 채팅 요약을 보여 주고 게시 승인을 묻는다.
 4. 게시 턴 — HEAD 가 payload 와 다르면 중단하고 재리뷰 여부를 묻는다.
 
 ## 채팅 답변 형식
@@ -446,7 +429,7 @@ git update-ref -d refs/remotes/origin/pr-N
 4. 크리티컬·메이저 — 항목마다 재현 결과 한 줄.
 5. 중복·미재사용 — 항목 나열.
 6. 아키텍처 — 계약 결과 한 줄 + 발견.
-7. 검증 한 줄 또는 표. 안전 사실 한 줄(증명 여부·사다리 단계).
+7. 검증 한 줄 또는 표. 안전 사실 한 줄(증명 여부·사다리 단계). 적대 검토 실행 여부와 이유 한 줄.
 8. 보고서 URL(Artifact 없는 환경이면 로컬 파일 경로) + 공개 범위 설정 질문(첫 발행 때만) + 초안 파일의 실제 경로 + "게시는 승인 뒤". 재리뷰면 이전 항목 상태 한 줄(해소 a · 잔존 b · 결정으로 내림 c · 회귀 사슬 d)을 2번 앞에 둔다.
 
 ## 하지 않는 것
@@ -456,6 +439,8 @@ git update-ref -d refs/remotes/origin/pr-N
 - 대가가 있는 선택을 제안 한 줄로 적기. 잃는 것이 없는 선택지가 있는데 결정 필요로 올리기. 회귀 사슬을 확인하지 않은 재리뷰. 결정 필요 항목에 리뷰어가 답을 정해 적기.
 - 재현하지 않은 "문제" 보고. 증거 셋 없는 "구조적으로 틀렸다" 주장. 바뀌는 경로를 코드로 확인하지 않은 근본 수정 제안. 존재·적합성을 확인하지 않은 제안. 결정 기록 없는 제안. "~수 있다"·"~예상된다" 로 끝나는 결과 주장.
 - 리뷰 봇·백그라운드 리뷰어·interrogate 결과를 확인 없이 옮겨 적기. 기각한 후보를 후보 처리표 없이 버리기. 프로필에 없는 명령을 지어내기.
+- HTML 보고서와 코멘트 초안을 손으로 쓰거나 고치기. 항목을 9단계에 몰아서 적기.
 - 손으로 쓴 `SequenceMatcher` 호출. 요약 훅을 거친 로그 저장. 이전 산출물을 읽지 않은 재리뷰. base 대조 없이 실패 테스트를 PR 결함으로 적기. `prN-published.json` 을 남기지 않은 게시.
 - gist·Pages·Notion 링크, Markdown 전체 보고서 코멘트, 브라우저 자동화 첨부, 특정 사용자 경로.
+- 조건에 해당하지 않는 적대 검토. 재리뷰에서 PR 전체 재점검(사용자가 요청하지 않았을 때). suite 전체 출력을 대화에 그대로 싣기.
 - 사다리 3 이하의 사실을 「확인하고 해소한 위험」에 적기. 변이 실행 뒤 worktree 되돌리기 생략. 적대자 worktree 남기기. PR 의 테스트를 고치기.
