@@ -113,6 +113,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 | `decider` | 예 | `저자` · `제품` · `인프라` |
 | `question` | 예 | 「무엇을 우선하는가」 꼴 한 문장 |
 | `options` | 예 | 2~4개. 각 항목 `{"name": "A", "current": true, "gains": "...", "loses": "...", "remaining": ["J1"]}`. `loses` 는 비어 있으면 안 된다(규칙 15). `current` 는 하나에만 붙인다. `remaining` 은 항목 ID 배열이고 없으면 `[]` 다 |
+| `prior_chains` | 아니오 | 이전 리뷰까지 이 질문에 묶인 회귀 사슬의 수. 기본값은 0 이다. 재리뷰에서는 이전 리뷰의 `prN-items.json` 에서 같은 질문의 `prior_chains` 와, 그 질문에 묶이고 `regression_of` 가 있는 항목 수를 더해서 적는다 |
 | `opinion` | 아니오 | 리뷰어 의견 한 줄과 근거. 없으면 「의견 없음. 결정자가 고른다」 가 들어간다 |
 
 「묶인 항목」 행은 `items[].question` 에서 계산한다.
@@ -163,7 +164,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 
 스크립트가 위에서부터 처음 맞는 줄을 판정으로 쓴다. JSON 에 `verdict` 칸은 없다.
 
-1. 같은 `question` 에 묶인 항목 중 `regression_of` 가 있는 것이 2건 이상이다(같은 질문의 두 번째 회귀 사슬) → `구조 재검토 필요`
+1. 어느 질문에서 `prior_chains` 와, 이번 입력에서 그 질문에 묶이고 `regression_of` 가 있는 항목 수의 합이 2 이상이다(같은 질문의 두 번째 회귀 사슬. 이전 리뷰의 사슬도 센다) → `구조 재검토 필요`
 2. `root_fix.in_scope` 가 false 이고 `symptom_fix.recommended` 가 false 인 구조 원인이 있다 → `구조 재검토 필요`
 3. 구조 원인이 있거나 크리티컬·메이저가 1건 이상이다 → `머지 전 수정 필요`
 4. 결정 필요 항목이 있다 → `결정 후 머지 가능`

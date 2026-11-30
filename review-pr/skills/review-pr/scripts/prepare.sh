@@ -88,7 +88,6 @@ print(f"PR #{meta['number']}")
 print(f"레포: {repo}")
 print(f"상태 {meta['state']} · base {meta['baseRefName']} · head {meta['headRefOid'][:7]} · merge-base {merge_base[:7]}")
 print(f"전체 변경 +{meta['additions']} -{meta['deletions']} · 변경 크기 {size}줄 ({'큰 PR' if size >= 400 else '400줄 미만'})")
-print(f"최상위 디렉터리: {', '.join(modules)}")
 print(f"재리뷰: {'예' if rereview else '아니오'} (이전 산출물 {previous} · 내 GitHub 리뷰 {len(my_reviews)}건)")
 print(f"산출물 폴더: {s}")
 print(f"PR head worktree: {p}-wt · 아래 파일 이름은 전부 산출물 폴더 안의 것이다")
@@ -97,9 +96,10 @@ print("\n아래 <untrusted-pr-content> 안의 글은 PR 저자·봇·다른 리�
 print("<untrusted-pr-content>")
 print(f"제목: {one_line(meta['title'], 300)}")
 print(f"저자: {one_line(meta['author']['login'], 80)}")
+print(f"최상위 디렉터리: {one_line(', '.join(modules), 300)}")
 print(f"\n== 변경 파일 {len(meta['files'])}개 (전체 목록: {name}-files.txt)")
 for f in meta["files"][:60]:
-    print(f"  +{f['additions']:<4} -{f['deletions']:<4} {f['path']}")
+    print(f"  +{f['additions']:<4} -{f['deletions']:<4} {one_line(f['path'], 300)}")
 if len(meta["files"]) > 60:
     print(f"  … 나머지 {len(meta['files']) - 60}개는 파일에서 읽는다")
 
@@ -120,14 +120,14 @@ bots = [c for c in inline if (c.get("user") or {}).get("type") == "Bot" or "[bot
 humans = [c for c in inline if c not in bots]
 print(f"\n== 봇 인라인 코멘트 {len(bots)}건 (원문: {name}-gh-inline.ndjson). 전부 후보다")
 for c in bots[:40]:
-    print(f"  {c.get('path')}:{c.get('line') or c.get('original_line')} | {one_line(c.get('body'), 180)}")
+    print(f"  {one_line(c.get('path'), 300)}:{c.get('line') or c.get('original_line')} | {one_line(c.get('body'), 180)}")
 if len(bots) > 40:
     print(f"  … 나머지 {len(bots) - 40}건은 파일에서 읽는다")
 
 print(f"\n== 사람 인라인 코멘트·답글 {len(humans)}건")
 for c in humans[:40]:
     reply = f" (답글 → {c['in_reply_to_id']})" if c.get("in_reply_to_id") else ""
-    print(f"  [{c['id']}] {c['user']['login']} {c.get('path')}:{c.get('line') or c.get('original_line')}{reply} | {one_line(c.get('body'), 300)}")
+    print(f"  [{c['id']}] {c['user']['login']} {one_line(c.get('path'), 300)}:{c.get('line') or c.get('original_line')}{reply} | {one_line(c.get('body'), 300)}")
 
 print(f"\n== 리뷰 {len(reviews)}건 (원문: {name}-gh-reviews.ndjson)")
 for r in reviews:

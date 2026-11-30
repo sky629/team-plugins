@@ -85,7 +85,7 @@ ALLOWED = {
     "cause": "id how title rule alt_site root_fix symptom_fix",
     "root_fix": "text in_scope decision",
     "symptom_fix": "text recommended decision",
-    "question": "id decider question options opinion",
+    "question": "id decider question options opinion prior_chains",
     "option": "name current gains loses remaining",
     "item": "id kind how title where evidence evidence_label rows compare_html figure proposal decision cause question chip_note decided_source regression_of inline",
     "decision": "segment alternatives single_reason basis fitness cost enforcement",
@@ -187,7 +187,7 @@ class MarkupCheck(HTMLParser):
         for name, value in attrs:
             value = value or ""
             if "<" in value:
-                self.bad.append(f"<{tag}> 의 {name} 값에 < 가 있다")
+                self.bad.append(f"<{tag}> 의 {name} 값에 < 가 있다(&lt; 로 적어도 거부한다)")
             low = "".join(value.split()).lower()
             if name.startswith("on"):
                 self.bad.append(f"<{tag}> 의 이벤트 속성 {name}")
@@ -229,7 +229,7 @@ def need_svg(p: Problems, v, path: str) -> str:
 def verdict_of(r: dict) -> str:
     """판정은 항목에서 계산한다. 위에서부터 처음 맞는 줄이 판정이다."""
     chains = Counter(x["question"] for x in r["items"] if x["regression_of"] and x["question"])
-    if any(n >= 2 for n in chains.values()):
+    if any(q["prior_chains"] + chains[q["id"]] >= 2 for q in r["questions"]):
         return "구조 재검토 필요"
     if any(not c["root"]["in_scope"] and not c["symptom"]["recommended"] for c in r["causes"]):
         return "구조 재검토 필요"
@@ -427,8 +427,12 @@ def normalize(raw, p: Problems) -> dict:
             })
         if sum(o["current"] for o in opts) > 1:
             p.add(f"{qp}.options", "current 는 하나에만 붙인다")
+        prior = q.get("prior_chains", 0)
+        if isinstance(prior, bool) or not isinstance(prior, int) or prior < 0:
+            p.add(f"{qp}.prior_chains", "0 이상의 정수여야 한다")
+            prior = 0
         questions.append({
-            "id": qid, "decider": decider, "question": need_str(p, q, "question", qp), "options": opts,
+            "id": qid, "decider": decider, "prior_chains": prior, "question": need_str(p, q, "question", qp), "options": opts,
             "opinion": opt_str(p, q, "opinion", qp) or "의견 없음. 결정자가 고른다",
         })
     r["questions"] = questions
@@ -901,6 +905,7 @@ def q_html(q: dict, r: dict) -> str:
         f"      <h3>{t(q['question'])}</h3>",
         table(["선택지", "얻는 것", "잃는 것", "남는 항목"], rows),
         row("묶인 항목", " · ".join(esc(b) for b in bound) or "없음"),
+        *([row("이전 회귀 사슬", f"이전 리뷰까지 {q['prior_chains']}건")] if q["prior_chains"] else []),
         row("의견", t(q["opinion"])),
         "    </article>",
     ])
@@ -1168,6 +1173,8 @@ def body_md(r: dict, url: str) -> str:
                 name = o["name"] + (" · 현재" if o["current"] else "")
                 L.append(f"| {md_cell(name)} | {md_cell(o['gains'])} | {md_cell(o['loses'])} | {md_cell(' · '.join(o['remaining']) or '없음')} |")
             L += ["", f"결정자: {q['decider']}. 수정 전에 답을 먼저 달아 주세요.", ""]
+            if q["prior_chains"]:
+                L += [f"이전 리뷰까지 이 질문에 묶인 회귀 사슬: {q['prior_chains']}건.", ""]
             for x in r["items"]:
                 if x["regression_of"] and x["question"] == q["id"]:
                     ro = x["regression_of"]
