@@ -24,6 +24,7 @@ import json
 import re
 import sys
 from collections import Counter
+from html.parser import HTMLParser
 from pathlib import Path
 
 SK = Path(__file__).resolve().parent.parent
@@ -157,6 +158,45 @@ def need_list(p: Problems, d, key: str, path: str, *, allow_empty: bool = True) 
     return v
 
 
+SVG_TAGS = set("svg g defs marker path rect circle ellipse line polyline polygon text tspan title desc "
+               "lineargradient radialgradient stop pattern clippath mask symbol use".split())
+COMPARE_TAGS = set("div figure figcaption pre code mark p".split())
+COMPARE_CLASSES = {"compare", "measure"}
+
+
+class MarkupCheck(HTMLParser):
+    def __init__(self, tags: set[str], svg: bool) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tags, self.svg, self.bad = tags, svg, []
+
+    def handle_starttag(self, tag, attrs):
+        if tag not in self.tags:
+            self.bad.append(f"허용하지 않는 태그 <{tag}>")
+            return
+        for name, value in attrs:
+            value = value or ""
+            low = "".join(value.split()).lower()
+            if name.startswith("on"):
+                self.bad.append(f"<{tag}> 의 이벤트 속성 {name}")
+            elif "javascript:" in low or "data:" in low:
+                self.bad.append(f"<{tag}> 의 {name} 값에 스크립트·데이터 주소가 있다")
+            elif name in ("href", "xlink:href") and not value.startswith("#"):
+                self.bad.append(f"<{tag}> 의 {name} 은 문서 안의 #id 만 가리킬 수 있다")
+            elif name == "style" and ("url(" in low or "expression(" in low or "@import" in low):
+                self.bad.append(f"<{tag}> 의 style 에 외부 참조가 있다")
+            elif not self.svg and not (name == "class" and value in COMPARE_CLASSES):
+                self.bad.append(f"<{tag}> 의 속성 {name} 은 쓸 수 없다")
+
+    handle_startendtag = handle_starttag
+
+
+def markup_problems(v: str, tags: set[str], svg: bool) -> list[str]:
+    check = MarkupCheck(tags, svg)
+    check.feed(v)
+    check.close()
+    return sorted(set(check.bad))
+
+
 def need_svg(p: Problems, v, path: str) -> str:
     if not isinstance(v, str) or not v.strip():
         p.add(path, "SVG 원문이 필요하다")
@@ -166,6 +206,8 @@ def need_svg(p: Problems, v, path: str) -> str:
         p.add(path, "<svg ...> 로 시작해 </svg> 로 끝나야 한다")
     if "<!--" in v:
         p.add(path, "SVG 안에 HTML 주석(<!--)이 있다")
+    for bad in markup_problems(v, SVG_TAGS, svg=True):
+        p.add(path, bad)
     return v
 
 
@@ -531,6 +573,9 @@ def _item(p: Problems, it, path: str, r: dict) -> dict:
             p.add(f"{path}.compare_html", "dupcheck.py --html 출력 원문이어야 한다(<div class=\"compare\"> 로 시작)")
         elif "<!--" in cmp_:
             p.add(f"{path}.compare_html", "HTML 주석(<!--)이 있다")
+        if isinstance(cmp_, str):
+            for bad in markup_problems(cmp_, COMPARE_TAGS, svg=False):
+                p.add(f"{path}.compare_html", bad)
         if kind not in ("dup", "reuse"):
             p.add(f"{path}.compare_html", "중복·미재사용 항목에만 쓴다")
     if kind == "dup" and not cmp_:

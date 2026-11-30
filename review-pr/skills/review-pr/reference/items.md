@@ -17,6 +17,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 - 텍스트 칸에서 `` `백틱` `` 구간은 HTML 에서 `<code>` 가 되고 Markdown 에는 그대로 남는다. 그 밖의 HTML 은 이스케이프된다.
 - HTML 원문을 받는 칸은 둘뿐이다: `structure.figure_svg`·`items[].figure.svg`(SVG), `items[].compare_html`(`dupcheck.py --html` 출력).
 - HTML 주석(`<!--`)이 든 칸은 오류다.
+- SVG 는 도형·글자 태그만 쓴다. `script`·`foreignObject`·`a`·`image`, `on*` 속성, 문서 밖을 가리키는 `href`, `javascript:`·`data:` 주소, `style` 의 `url()` 은 오류다. `compare_html` 은 `dupcheck.py --html` 이 내는 태그(`div`·`figure`·`figcaption`·`pre`·`code`·`mark`·`p`)와 `class` 속성만 쓴다.
 - 한 문장은 마침표로 끝낸다. 항목 제목(`title`)은 마침표 없이 쓴다. 스크립트가 필요한 곳에서 마침표를 붙인다.
 - 규칙 12 는 그대로다. 추측 표현은 스크립트가 걸러 주지 않는다. 10단계의 `check-report.py` 가 목록을 낸다.
 
