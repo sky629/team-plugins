@@ -30,7 +30,7 @@ from pathlib import Path
 SK = Path(__file__).resolve().parent.parent
 TEMPLATE = SK / "report-template.html"
 
-# kind -> (라벨, chip class, 보고서 절 번호, 정렬 순서)
+# kind -> (라벨, chip class, 보고서 절 번호)
 KINDS = {
     "critical": ("크리티컬", "crit", 2),
     "major": ("메이저", "major", 2),
@@ -158,6 +158,17 @@ def need_list(p: Problems, d, key: str, path: str, *, allow_empty: bool = True) 
     return v
 
 
+def need_rows(p: Problems, d, key: str, path: str, *, allow_empty: bool = True) -> list[tuple[int, dict]]:
+    """객체의 배열을 (원래 위치, 객체) 로 돌려준다. 객체가 아닌 원소는 오류로 적고 뺀다."""
+    rows = []
+    for i, x in enumerate(need_list(p, d, key, path, allow_empty=allow_empty)):
+        if isinstance(x, dict):
+            rows.append((i, x))
+        else:
+            p.add(f"{path}.{key}[{i}]", "객체여야 한다")
+    return rows
+
+
 SVG_TAGS = set("svg g defs marker path rect circle ellipse line polyline polygon text tspan title desc "
                "lineargradient radialgradient stop pattern clippath mask symbol use".split())
 COMPARE_TAGS = set("div figure figcaption pre code mark p".split())
@@ -175,6 +186,8 @@ class MarkupCheck(HTMLParser):
             return
         for name, value in attrs:
             value = value or ""
+            if "<" in value:
+                self.bad.append(f"<{tag}> 의 {name} 값에 < 가 있다")
             low = "".join(value.split()).lower()
             if name.startswith("on"):
                 self.bad.append(f"<{tag}> 의 이벤트 속성 {name}")
@@ -191,6 +204,8 @@ class MarkupCheck(HTMLParser):
 
 
 def markup_problems(v: str, tags: set[str], svg: bool) -> list[str]:
+    if re.search(r"<!(?!--)|<\?", v):
+        return ["CDATA · 선언 · 처리 지시는 쓸 수 없다"]
     check = MarkupCheck(tags, svg)
     check.feed(v)
     check.close()
@@ -213,6 +228,9 @@ def need_svg(p: Problems, v, path: str) -> str:
 
 def verdict_of(r: dict) -> str:
     """판정은 항목에서 계산한다. 위에서부터 처음 맞는 줄이 판정이다."""
+    chains = Counter(x["question"] for x in r["items"] if x["regression_of"] and x["question"])
+    if any(n >= 2 for n in chains.values()):
+        return "구조 재검토 필요"
     if any(not c["root"]["in_scope"] and not c["symptom"]["recommended"] for c in r["causes"]):
         return "구조 재검토 필요"
     if r["causes"] or any(x["kind"] in ("critical", "major") for x in r["items"]):
@@ -303,7 +321,7 @@ def normalize(raw, p: Problems) -> dict:
             if prev and not re.match(r"^[0-9a-f]{7,40}$", prev):
                 p.add("$.rereview.prev_head", "소문자 16진수 7~40자 sha 여야 한다")
             rows = []
-            for i, row in enumerate(need_list(p, rr, "previous", "$.rereview", allow_empty=False)):
+            for i, row in need_rows(p, rr, "previous", "$.rereview", allow_empty=False):
                 rp = f"$.rereview.previous[{i}]"
                 no_extra(p, row, "previous", rp)
                 st = row.get("status") if isinstance(row, dict) else None
@@ -338,7 +356,7 @@ def normalize(raw, p: Problems) -> dict:
 
     # 구조 원인
     causes = []
-    for i, c in enumerate(need_list(p, raw, "causes", "$")):
+    for i, c in need_rows(p, raw, "causes", "$"):
         cp = f"$.causes[{i}]"
         no_extra(p, c, "cause", cp)
         cid = need_str(p, c, "id", cp)
@@ -376,7 +394,7 @@ def normalize(raw, p: Problems) -> dict:
 
     # 결정 필요
     questions = []
-    for i, q in enumerate(need_list(p, raw, "questions", "$")):
+    for i, q in need_rows(p, raw, "questions", "$"):
         qp = f"$.questions[{i}]"
         no_extra(p, q, "question", qp)
         qid = need_str(p, q, "id", qp)
@@ -391,6 +409,9 @@ def normalize(raw, p: Problems) -> dict:
             p.add(f"{qp}.options", "선택지는 2~4개여야 한다")
         for j, o in enumerate(raw_opts):
             op = f"{qp}.options[{j}]"
+            if not isinstance(o, dict):
+                p.add(op, "객체여야 한다")
+                continue
             no_extra(p, o, "option", op)
             rem = o.get("remaining", []) if isinstance(o, dict) else []
             if not isinstance(rem, list) or any(not isinstance(x, str) for x in rem):
@@ -414,7 +435,7 @@ def normalize(raw, p: Problems) -> dict:
 
     # 항목
     items = []
-    for i, it in enumerate(need_list(p, raw, "items", "$")):
+    for i, it in need_rows(p, raw, "items", "$"):
         items.append(_item(p, it, f"$.items[{i}]", r))
     items.sort(key=lambda x: KIND_ORDER.index(x["kind"]) if x["kind"] in KIND_ORDER else 99)
     r["items"] = items
@@ -432,7 +453,7 @@ def normalize(raw, p: Problems) -> dict:
 
     # 재사용을 잘한 곳
     reused = []
-    for i, x in enumerate(need_list(p, raw, "reused", "$")):
+    for i, x in need_rows(p, raw, "reused", "$"):
         reused.append({"where": need_str(p, x, "where", f"$.reused[{i}]"), "what": need_str(p, x, "what", f"$.reused[{i}]")})
     r["reused"] = reused
 
@@ -442,7 +463,7 @@ def normalize(raw, p: Problems) -> dict:
     no_extra(p, v, "verification", vp)
     ver: dict = {"ruff": opt_str(p, v, "ruff", vp), "checks": _rows(p, v.get("checks"), f"{vp}.checks")}
     suites = []
-    for i, s in enumerate(need_list(p, v, "suites", vp)):
+    for i, s in need_rows(p, v, "suites", vp):
         sp = f"{vp}.suites[{i}]"
         no_extra(p, s, "suite", sp)
         suites.append({
@@ -468,7 +489,7 @@ def normalize(raw, p: Problems) -> dict:
     if 0 < ladder < 4 and not ver["safety"]["stopped_at"]:
         p.add(f"{vp}.safety.stopped_at", "미증명(사다리 3 이하)이면 어디서 멈췄는지 적는다")
     risks = []
-    for i, x in enumerate(need_list(p, v, "resolved_risks", vp)):
+    for i, x in need_rows(p, v, "resolved_risks", vp):
         xp = f"{vp}.resolved_risks[{i}]"
         lad = need_int(p, x, "ladder", xp)
         if lad < 4:
@@ -485,7 +506,7 @@ def normalize(raw, p: Problems) -> dict:
             p.add(f"{mp}.survived", "checked 보다 클 수 없다")
         ver["mutation"] = {"checked": checked, "survived": surv, "detail": opt_str(p, mut, "detail", mp), "log": need_str(p, mut, "log", mp)}
     repros = []
-    for i, x in enumerate(need_list(p, v, "repro_tests", vp)):
+    for i, x in need_rows(p, v, "repro_tests", vp):
         xp = f"{vp}.repro_tests[{i}]"
         no_extra(p, x, "repro", xp)
         passed = need_int(p, x, "passed", xp)
@@ -499,7 +520,7 @@ def normalize(raw, p: Problems) -> dict:
     cd = raw.get("candidates") or {}
     no_extra(p, cd, "candidates", "$.candidates")
     rows = []
-    for i, x in enumerate(need_list(p, cd, "rows", "$.candidates")):
+    for i, x in need_rows(p, cd, "rows", "$.candidates"):
         xp = f"$.candidates.rows[{i}]"
         no_extra(p, x, "candidate_row", xp)
         act = x.get("action") if isinstance(x, dict) else None
@@ -530,13 +551,11 @@ def _rows(p: Problems, v, path: str) -> list[dict]:
 
 
 def _item(p: Problems, it, path: str, r: dict) -> dict:
-    if not isinstance(it, dict):
-        p.add(path, "객체여야 한다")
-        return {"kind": "?", "id": "?"}
     no_extra(p, it, "item", path)
     kind = it.get("kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         p.add(f"{path}.kind", f"허용 값: {' | '.join(KINDS)}")
+        kind = "?"
     iid = need_str(p, it, "id", path)
     if iid and not ID_RE.match(iid):
         p.add(f"{path}.id", "「J1」 「M-11」 처럼 대문자 + 번호여야 한다")
@@ -553,7 +572,7 @@ def _item(p: Problems, it, path: str, r: dict) -> dict:
         "chip_note": opt_str(p, it, "chip_note", path), "decided_source": opt_str(p, it, "decided_source", path),
         "regression_of": it.get("regression_of"), "inline": it.get("inline"), "figure": None, "decision": None, "rows": [],
     }
-    for j, xr in enumerate(it.get("rows") or []):
+    for j, xr in need_rows(p, it, "rows", path):
         out["rows"].append({"label": need_str(p, xr, "label", f"{path}.rows[{j}]"), "text": need_str(p, xr, "text", f"{path}.rows[{j}]")})
     w = out["where"]
     if isinstance(w, str):
@@ -690,8 +709,6 @@ def _cross(p: Problems, r: dict) -> None:
             p.add(f"item {x['id']}.cause", f"없는 원인 {x['cause']}")
         if x["question"] and x["question"] not in q_ids:
             p.add(f"item {x['id']}.question", f"없는 결정 필요 {x['question']}")
-        if x["question"] and x["kind"] in ("critical", "major") and x["inline"] is not None:
-            pass
     for c in r["causes"]:
         members = [x for x in r["items"] if x["cause"] == c["id"]]
         if len(members) < 2:
@@ -984,15 +1001,15 @@ def build_html(r: dict, template: str) -> str:
 
     secs = []
     # 0 결정 필요
-    if not r["questions"]:
-        s0 = "  <p>없음.</p>"
-    else:
-        s0 = ""
-        chains = [(x["regression_of"], x) for x in r["items"] if x["regression_of"]]
-        if chains:
-            s0 += table(["이전 항목", "고친 커밋", "새 항목", "밑에 있는 결정"], [
+    chains = [(x["regression_of"], x) for x in r["items"] if x["regression_of"]]
+    s0 = ""
+    if chains:
+        s0 += table(["이전 항목", "고친 커밋", "새 항목", "밑에 있는 결정"], [
                 [f"<td>{esc(ro['prev'])}</td>", f"<td><code>{esc(ro['commit'])}</code></td>", f"<td>{esc(x['id'])}</td>", f"<td>{esc(x['question']) or '없음'}</td>"]
                 for ro, x in chains]) + "\n"
+    if not r["questions"]:
+        s0 += "  <p>결정 필요로 올린 것은 없다.</p>" if chains else "  <p>없음.</p>"
+    else:
         s0 += '  <div class="items">\n' + "\n".join(q_html(q, r) for q in r["questions"]) + "\n  </div>"
     secs.append(section(H2[0], s0))
     # 1 구조 진단
@@ -1155,6 +1172,12 @@ def body_md(r: dict, url: str) -> str:
                 if x["regression_of"] and x["question"] == q["id"]:
                     ro = x["regression_of"]
                     L += [f"회귀 사슬: {ro['prev']} → {ro['commit']} → {x['id']}.", ""]
+    loose = [x for x in r["items"] if x["regression_of"] and not x["question"]]
+    for x in loose:
+        ro = x["regression_of"]
+        L.append(f"회귀 사슬: {ro['prev']} → {ro['commit']} → {x['id']}. 결정 필요로 올리지 않았습니다.")
+    if loose:
+        L.append("")
     rows = [x for x in r["items"] if x["kind"] != "observation"]
     if rows:
         L += ["| 항목 | 내용 | 확인 방법 |", "|---|---|---|"]

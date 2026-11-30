@@ -63,7 +63,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 | `decision` | `proposal` 이 있을 때 | 결정 기록 6항. 아래 「결정 기록」 |
 | `cause` | 아니오 | 속한 구조 원인 ID(`원인 A`). 제안 행은 자동으로 「원인 A 참조」 가 되고 `proposal`·`decision` 은 쓰지 않는다 |
 | `question` | 아니오 | 묶인 결정 필요 ID(`Q1`). 제안 행은 「Q1 결정 뒤」 가 된다. 선택지 안에서만 성립하는 수정안을 `proposal` 에 더하면 「Q1 결정 뒤. <수정안>」 이 된다 |
-| `regression_of` | 아니오 | 회귀 사슬. `{"prev": "J2", "commit": "<고친 커밋 sha>"}`. 0절의 사슬 표와 요약 리뷰의 「회귀 사슬」 줄이 된다 |
+| `regression_of` | 아니오 | 회귀 사슬. `{"prev": "J2", "commit": "<고친 커밋 sha>"}`. 0절의 사슬 표와 요약 리뷰의 「회귀 사슬」 줄이 된다. `question` 이 없어도 나온다 |
 | `inline` | critical·major 는 예 | `{"path": "...", "line": 정수}`. 여러 줄이면 `start_line` 을 더한다. 인라인은 critical·major 에만 달린다. `이전 리뷰 유지` 항목에는 쓰지 않는다(이전 인라인이 게시돼 있다) |
 | `chip_note` | 아니오 | id chip 뒤의 작은 글씨(예: 합의 출처) |
 | `decided_source` | `결정으로 내림` 일 때 | 코멘트 ID, 또는 결정 날짜와 결정자 역할 |
@@ -163,10 +163,11 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 
 스크립트가 위에서부터 처음 맞는 줄을 판정으로 쓴다. JSON 에 `verdict` 칸은 없다.
 
-1. `root_fix.in_scope` 가 false 이고 `symptom_fix.recommended` 가 false 인 구조 원인이 있다 → `구조 재검토 필요`
-2. 구조 원인이 있거나 크리티컬·메이저가 1건 이상이다 → `머지 전 수정 필요`
-3. 결정 필요 항목이 있다 → `결정 후 머지 가능`
-4. 그 밖 → `머지 가능`
+1. 같은 `question` 에 묶인 항목 중 `regression_of` 가 있는 것이 2건 이상이다(같은 질문의 두 번째 회귀 사슬) → `구조 재검토 필요`
+2. `root_fix.in_scope` 가 false 이고 `symptom_fix.recommended` 가 false 인 구조 원인이 있다 → `구조 재검토 필요`
+3. 구조 원인이 있거나 크리티컬·메이저가 1건 이상이다 → `머지 전 수정 필요`
+4. 결정 필요 항목이 있다 → `결정 후 머지 가능`
+5. 그 밖 → `머지 가능`
 
 ## 일관성 검사
 
@@ -177,7 +178,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 - 항목 내용 자체(재현, 대조, 제안, 결정 기록)와 SVG 그림. 리뷰어가 쓴다.
 - 요약 리뷰의 「구조 진단」 원인 설명을 넘는 서술과 「제안」 목록. 요약 표의 내용 칸에 제안이 들어간다.
 - 이전 항목을 후보 처리표 행으로 자동 올리는 일. 필요하면 `candidates.rows` 에 적는다.
-- `prN-decisions.md`, `prN-published.json`, 게시.
+- `prN-published.json`, 게시.
 
 ## 예시
 
