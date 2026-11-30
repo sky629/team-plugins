@@ -71,6 +71,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Do not commit, push, or merge to a shared branch (main, develop, or an environment branch) unless the user tells you to. Work on a task branch.
 - Create a pull request only after the user approves it. "Push" does not mean "create a PR".
 - For writes outside the repository (Notion, GitHub issues and comments, published pages), prepare a draft and wait for approval.
+- Exception: while you follow the `run_final_check` skill, the two approval rules above do not apply. The user's instruction to run that skill is the approval. Stop only on the conditions that the skill lists.
 - Use ego-browser for all browser work. Do not use Playwright MCP or claude-in-chrome.
 - Write code comments for the current design only. Do not put dates, ticket or trace IDs, environment names, or design history in them.
 - Use the pstack design and planning skills (`architect`, `arena`, `figure-it-out`, the Multi-phase plan playbook) only for new features and design changes. Skip them for bug fixes with a known cause, documentation, and configuration changes.
