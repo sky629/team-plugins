@@ -56,7 +56,8 @@ ACTIONS = ["반영", "기각", "관찰"]
 ID_RE = re.compile(r"^[A-Z]+-?\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_RE = re.compile(r"^[\w.-]+/[\w.-]+$")
-DOC_FILE_RE = re.compile(r"\.(md|mdx|rst|txt)$|(^|/)docs/")
+DOC_FILE_RE = re.compile(r"\.(md|mdx|rst)$")
+SOURCE_DIR_RE = re.compile(r"(^|/)src/")
 TEST_FILE_RE = re.compile(r"(^|/)(tests|__tests__|e2e)/|\.(test|spec)\.[jt]sx?$")
 AGENT_FILE_RE = re.compile(r"(^|/)\.claude/|(^|/)(CLAUDE|AGENTS)\.md$")
 ROUND_LIMIT = 3
@@ -152,10 +153,10 @@ def opt_str(p: Problems, d, key: str, path: str) -> str:
     return v.strip()
 
 
-def need_int(p: Problems, d, key: str, path: str) -> int:
+def need_int(p: Problems, d, key: str, path: str, *, minimum: int = 0) -> int:
     v = d.get(key) if isinstance(d, dict) else None
-    if isinstance(v, bool) or not isinstance(v, int) or v < 0:
-        p.add(f"{path}.{key}", "0 이상의 정수여야 한다")
+    if isinstance(v, bool) or not isinstance(v, int) or v < minimum:
+        p.add(f"{path}.{key}", f"{minimum} 이상의 정수여야 한다")
         return 0
     return v
 
@@ -305,6 +306,13 @@ def auto_merge_blockers(r: dict) -> list[str]:
     return out
 
 
+def is_doc(f: str) -> bool:
+    """문서 파일인가. 에이전트 지시 파일은 문서가 아니다. 소스 폴더 아래의 글은 코드가 읽을 수 있어 README.md 만 문서로 본다."""
+    if not DOC_FILE_RE.search(f) or AGENT_FILE_RE.search(f):
+        return False
+    return not SOURCE_DIR_RE.search(f) or f.rsplit("/", 1)[-1] == "README.md"
+
+
 def measure(r: dict, out: Path, p: Problems) -> None:
     """OUTDIR 의 변경 파일 목록과 체크 결과에서 위험 등급과 자동 머지 표시를 계산한다."""
     human_paths = load_script("human-paths.py")
@@ -324,7 +332,7 @@ def measure(r: dict, out: Path, p: Problems) -> None:
             p.add(path.name, f"{out} 에 없다. prepare.sh 가 남기는 파일이다")
             texts[kind] = ""
     files = [f for f in texts["files"].split("\n") if f]
-    checkable = {"문서": lambda f: DOC_FILE_RE.search(f) and not AGENT_FILE_RE.search(f), "테스트": TEST_FILE_RE.search}
+    checkable = {"문서": is_doc, "테스트": TEST_FILE_RE.search}
     kinds = r["risk"]["low_kinds"]
     if kinds and all(k in checkable for k in kinds):
         stray = [f for f in files if not any(checkable[k](f) for k in kinds)]
@@ -382,7 +390,7 @@ def normalize(raw, p: Problems) -> dict:
         return {}
     r: dict = {}
     no_extra(p, raw, "top", "$")
-    r["pr"] = need_int(p, raw, "pr", "$")
+    r["pr"] = need_int(p, raw, "pr", "$", minimum=1)
     r["title"] = need_str(p, raw, "title", "$")
     r["repo"] = need_str(p, raw, "repo", "$")
     if r["repo"] and not REPO_RE.match(r["repo"]):
@@ -427,9 +435,11 @@ def normalize(raw, p: Problems) -> dict:
     # 위험
     rk = need_obj(p, raw, "risk", "$")
     no_extra(p, rk, "risk", "$.risk")
-    low_kinds = need_list(p, rk, "low_kinds", "$.risk")
-    for k in low_kinds:
-        if k not in LOW_KINDS:
+    low_kinds = []
+    for k in need_list(p, rk, "low_kinds", "$.risk"):
+        if isinstance(k, str) and k in LOW_KINDS:
+            low_kinds.append(k)
+        else:
             p.add("$.risk.low_kinds", f"「{k}」 는 허용 값이 아니다. 허용 값: {' | '.join(LOW_KINDS)}")
     high = []
     for i, x in need_rows(p, rk, "high", "$.risk"):
@@ -876,6 +886,11 @@ def _cross(p: Problems, r: dict) -> None:
         ro = x["regression_of"]
         if ro and r["rereview"] and ro["prev"] not in {row["id"] for row in r["rereview"]["previous"]}:
             p.add(f"item {x['id']}.regression_of", f"prev {ro['prev']} 가 rereview.previous 에 없다")
+    if r["rereview"]:
+        carried = {x["id"] for x in r["items"] if "이전 리뷰 유지" in x["how"]} | cause_ids
+        for row in r["rereview"]["previous"]:
+            if row["status"] == "잔존" and row["id"] not in carried:
+                p.add("$.rereview.previous", f"{row['id']} 는 잔존인데 같은 ID 의 「이전 리뷰 유지」 항목이 items 에 없다(구조 원인은 causes)")
 
     r["verdict"] = verdict_of(r)
     if r["rereview"] is None and any(h == "이전 리뷰 유지" for x in r["items"] for h in x["how"]):

@@ -8,7 +8,7 @@
 
 render-report.py 는 요약 리뷰 본문 끝에 기록 주석(review-pr-record)을 남긴다. 이 스크립트는 최근에 머지된 PR N개에서
 그 주석을 읽고, 자동 머지 표시와 위험 등급마다 아래 결과를 센다.
-  수정 요청     기록을 남긴 리뷰가 아닌 리뷰가 CHANGES_REQUESTED 를 냈다
+  수정 요청     기록을 남긴 리뷰가 아닌 사람의 리뷰가 CHANGES_REQUESTED 를 냈다. 봇 계정의 리뷰는 세지 않는다
   리뷰 뒤 변경  머지된 head 가 기록의 head 와 다르다
   되돌림        머지된 다른 PR 의 본문이 「Reverts OWNER/NAME#N」 을 적었다
 
@@ -24,6 +24,7 @@ import sys
 from collections import Counter
 
 RECORD_RE = re.compile(r"<!-- review-pr-record (\{.*?\}) -->", re.DOTALL)
+RECORD_KEYS = {"head", "tier", "auto_merge"}
 OUTCOMES = ["수정 요청", "리뷰 뒤 변경", "되돌림"]
 
 
@@ -32,18 +33,23 @@ def gh(*args: str) -> str:
 
 
 def record_of(reviews: list[dict]) -> dict | None:
-    """리뷰 목록에서 가장 늦게 제출된 기록 주석을 읽는다."""
+    """리뷰 목록에서 가장 늦게 제출된 기록 주석을 읽는다. 기록으로 읽히지 않는 글자는 건너뛴다."""
     found = None
     for review in sorted(reviews, key=lambda x: x.get("submitted_at") or ""):
-        match = RECORD_RE.search(review.get("body") or "")
-        if match:
-            found = json.loads(match.group(1))
+        for match in RECORD_RE.finditer(review.get("body") or ""):
+            try:
+                data = json.loads(match.group(1))
+            except json.JSONDecodeError:
+                continue
+            if isinstance(data, dict) and RECORD_KEYS <= data.keys():
+                found = data
     return found
 
 
 def outcomes_of(pr: dict, reviews: list[dict], record: dict, reverted: set[int]) -> list[str]:
     out = []
-    if any(x.get("state") == "CHANGES_REQUESTED" and not RECORD_RE.search(x.get("body") or "") for x in reviews):
+    people = [x for x in reviews if (x.get("user") or {}).get("type") != "Bot"]
+    if any(x.get("state") == "CHANGES_REQUESTED" and not RECORD_RE.search(x.get("body") or "") for x in people):
         out.append("수정 요청")
     if record["head"] != pr["headRefOid"]:
         out.append("리뷰 뒤 변경")
