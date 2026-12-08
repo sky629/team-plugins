@@ -43,6 +43,7 @@ B=$(git merge-base "origin/$BASE" "origin/pr-$N")
 git diff "$B...origin/pr-$N" -- ':!**/tests/**' > "$P-src.diff"
 git diff "$B...origin/pr-$N" -- '**/tests/**' > "$P-tests.diff"
 git diff --name-only "$B...origin/pr-$N" > "$P-files.txt"
+python3 "$(dirname "$0")/human-paths.py" "$P-files.txt" > "$P-human-paths.txt"
 
 python3 - "$P" "$S" "$B" "$PREVIOUS" "$ME" "$REPO" <<'PY'
 import json
@@ -102,6 +103,11 @@ for f in meta["files"][:60]:
     print(f"  +{f['additions']:<4} -{f['deletions']:<4} {one_line(f['path'], 300)}")
 if len(meta["files"]) > 60:
     print(f"  … 나머지 {len(meta['files']) - 60}개는 파일에서 읽는다")
+
+human = open(p + "-human-paths.txt", encoding="utf-8").read().splitlines()
+print(f"\n== 항상 사람이 보는 경로 {len(human)}개 (전체: {name}-human-paths.txt). 1개 이상이면 3단계의 적대 검토 조건이다")
+for row in human[:20]:
+    print("  " + one_line(row, 300))
 
 print("\n== 실패했거나 끝나지 않은 체크 (전체: " + name + "-checks.txt)")
 bad = [l for l in open(p + "-checks.txt", encoding="utf-8").read().splitlines() if re.search(r"\b(fail|pending|cancel)", l)]

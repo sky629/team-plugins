@@ -15,7 +15,7 @@ kang 이 쓰는 Claude Code 플러그인과 작업 규칙을 한곳에 모은 �
 | `compact-handoff` | 훅 | 자동 압축 직전에 세션 기록(최근 요청·고친 파일·git 상태)을 핸드오프 문서로 저장하고, 압축 뒤 컨텍스트에 넣은 다음 지우는 훅입니다. python3 가 필요합니다. | 이 레포 [`compact-handoff/`](compact-handoff/) |
 | `pstack` | 작업 절차 | 설계·구현·검증·리뷰를 서브에이전트로 병렬화하는 엄격한 워크플로 스킬 모음(`poteto-mode`, `how`, `why`, `arena` 등)입니다. 스킬이 호출하는 스크립트(sh·node)가 들어 있습니다. 설치 뒤 `/setup-pstack` 으로 역할별 모델을 정할 수 있습니다. | [cursor/plugins](https://github.com/cursor/plugins/tree/main/harness/pstack/claude-code) |
 | `make-notion` | 스킬 | git 브랜치에서 한 작업을 비개발자가 읽을 수 있는 설계 공유 문서로 정리해 노션 인덱스 페이지의 하위 페이지로 남기는 스킬(`make_notion`)입니다. 조사에는 pstack 의 `teach`·`how`·`why` 를 쓰고, 그림은 `diagram-design` 으로 그려 PNG 로 첨부합니다. Notion 플러그인과 [ego lite](https://github.com/citrolabs/ego-lite)(`ego-browser` CLI)가 필요합니다. | 이 레포 [`make-notion/`](make-notion/) |
-| `review-pr` | 스킬 | GitHub PR 하나를 5축(크리티컬·중복·미재사용·아키텍처·구조 진단)으로 검토하는 스킬입니다. 재현한 문제만 HTML 보고서와 코멘트 초안으로 내고, 게시는 승인 뒤에 합니다. 레포마다 다른 명령은 `.claude/review-pr.md` 프로필에서 읽습니다. `gh`·`git`·`python3` 가 필요합니다. | 이 레포 [`review-pr/`](review-pr/) |
+| `review-pr` | 스킬 | GitHub PR 하나를 5축(크리티컬·중복·미재사용·아키텍처·구조 진단)으로 검토하는 스킬입니다. 재현한 문제만 HTML 보고서와 코멘트 초안으로 내고, 게시는 승인 뒤에 합니다. 보고서에는 의도 대조, 위험 등급, 자동 머지 표시가 함께 나옵니다. 자동 머지는 표시만 합니다. 레포마다 다른 명령은 `.claude/review-pr.md` 프로필에서 읽습니다. `gh`·`git`·`python3` 가 필요합니다. | 이 레포 [`review-pr/`](review-pr/) |
 | `spec-flow` | 스킬 | 새 기능을 구현하기 전후에 쓰는 스킬 두 개입니다. `make_spec` 은 사용자가 원하는 것과 이유를 대화로 확인해 스펙을 쓰고 승인받습니다. `run_final_check` 는 구현 뒤에 드래프트 PR 을 만들고, 서브에이전트로 자기 리뷰를 돌려 고친 뒤, 문제가 없으면 게시하고 Ready 로 바꿉니다. 문제가 있을 때만 멈춰 승인을 받습니다. 둘 다 수동 호출이고 `pstack` 과 함께 씁니다. `make_spec` 의 대화 절차는 [obra/superpowers](https://github.com/obra/superpowers)(MIT)의 `brainstorming` 을 고쳐 옮긴 것입니다([`NOTICE.md`](spec-flow/NOTICE.md)). | 이 레포 [`spec-flow/`](spec-flow/) |
 
 스킬 플러그인 3개(`diagram-design`, `eli5`, `pstack`)는 업스트림 레포를 그대로 참조합니다. 이 레포에는 복사본이 없습니다. `eli5` 는 마크다운만 있습니다. `diagram-design` 과 `pstack` 은 스킬이 실행하는 스크립트를 포함하므로, 업데이트하면 그 스크립트도 새 버전으로 바뀝니다. kang 이 같은 조건으로 쓰고 있어서 커밋을 고정하지 않기로 했습니다.
@@ -105,7 +105,7 @@ claude plugin disable kang-setup@team-plugins && claude plugin disable compact-h
 ```
 
 - `make-notion`: 노션 인덱스 페이지(예: "<이름> Task 현황")의 이름이나 URL 을 처음 한 번 알려 주면 됩니다. Notion 플러그인(`notion@claude-plugins-official`)과 `diagram-design` 은 필수이며 번들로 설치하면 함께 설치됩니다. 따로 설치할 때는 두 플러그인을 직접 설치합니다. `pstack` 이 있으면 조사 단계에 씁니다.
-- `review-pr`: 리뷰할 레포의 체크아웃에서 실행합니다. 레포에 `.claude/review-pr.md`(서브트리별 테스트 러너·검증 명령·규칙 문서 목록)가 있으면 그것을 쓰고, 없으면 CI 워크플로와 규칙 문서에서 찾아 씁니다. `pstack` 과 Codex CLI 가 있으면 적대 리뷰 후보를 더 모읍니다. 적대 리뷰는 테스트와 생성 파일을 뺀 변경이 400줄 이상이거나 크리티컬 · 메이저 후보가 나왔을 때만 띄웁니다. 준비는 `scripts/prepare.sh` 가 한 번에 하고, 리뷰 기록은 `prN-items.json` 하나에 적으며, `scripts/render-report.py` 가 그 JSON 에서 HTML 보고서와 코멘트 초안을 만듭니다. 산출물 폴더는 `PR_REVIEW_DIR`(기본 `~/.pr-reviews`)입니다.
+- `review-pr`: 리뷰할 레포의 체크아웃에서 실행합니다. 레포에 `.claude/review-pr.md`(서브트리별 테스트 러너·검증 명령·규칙 문서 목록)가 있으면 그것을 쓰고, 없으면 CI 워크플로와 규칙 문서에서 찾아 씁니다. `pstack` 과 Codex CLI 가 있으면 적대 리뷰 후보를 더 모읍니다. 적대 리뷰는 테스트와 생성 파일을 뺀 변경이 400줄 이상이거나, 항상 사람이 보는 경로를 바꿨거나, 크리티컬 · 메이저 후보가 나왔을 때만 띄웁니다. 항상 사람이 보는 경로는 레포의 `.claude/review-pr-human-paths.tsv` 에서 읽고, 그 파일이 없으면 스킬의 기본 목록(CI 워크플로, 배포 설정, DB 마이그레이션, 인증 · 권한 코드)을 씁니다. 준비는 `scripts/prepare.sh` 가 한 번에 하고, 리뷰 기록은 `prN-items.json` 하나에 적으며, `scripts/render-report.py` 가 그 JSON 에서 HTML 보고서와 코멘트 초안을 만듭니다. 위험 등급(낮음 · 보통 · 높음)은 리뷰어가 적지 않고 스크립트가 계산하며, `scripts/review-stats.py` 가 머지된 PR 에서 자동 머지 표시와 실제 결과(수정 요청 · 리뷰 뒤 변경 · 되돌림)를 집계합니다. 산출물 폴더는 `PR_REVIEW_DIR`(기본 `~/.pr-reviews`)입니다.
 
 ## spec-flow: 큰 기능을 만드는 순서
 

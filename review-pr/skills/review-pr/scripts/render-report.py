@@ -11,6 +11,10 @@
   prN-review-body.json   재리뷰일 때만. 요약 본문 PUT 입력 {"body": ...}
   prN-link-comment.md    ARTIFACT_URL 이 있을 때만
 
+위험 등급과 자동 머지 표시는 OUTDIR 에 prepare.sh 가 남긴 두 파일에서도 읽는다:
+  prN-files.txt          변경 파일 목록. reference/human-paths.tsv 와 대조한다
+  prN-checks.txt         gh pr checks 의 출력
+
 검증이 하나라도 틀리면 파일을 쓰지 않고 틀린 칸을 전부 나열한 뒤 종료 코드 1 로 끝난다.
 텍스트 칸에서 `백틱` 은 HTML 의 <code> 로 바뀐다. 그 밖의 HTML 은 전부 이스케이프한다.
 HTML 원문을 받는 칸은 둘뿐이다: 그림(SVG)과 dupcheck.py --html 출력.
@@ -18,6 +22,7 @@ HTML 원문을 받는 칸은 둘뿐이다: 그림(SVG)과 dupcheck.py --html 출
 from __future__ import annotations
 
 import argparse
+import datetime
 import html
 import importlib.util
 import json
@@ -50,6 +55,15 @@ ACTIONS = ["반영", "기각", "관찰"]
 ID_RE = re.compile(r"^[A-Z]+-?\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_RE = re.compile(r"^[\w.-]+/[\w.-]+$")
+DOC_FILE_RE = re.compile(r"\.(md|mdx|rst|txt)$|(^|/)docs/")
+AGENT_FILE_RE = re.compile(r"(^|/)\.claude/|(^|/)(CLAUDE|AGENTS)\.md$")
+ROUND_LIMIT = 3
+RECORD_MARK = "review-pr-record"
+MISMATCH_SIDES = ["본문에만 있음", "diff 에만 있음"]
+LOW_KINDS = ["문서", "문구", "테스트", "내부 전용", "플래그 뒤 추가"]
+HIGH_REASONS = ["되돌릴 수 없는 변경", "권한·테넌트 격리·데이터 누출"]
+# 위험 등급 -> 필요한 사람 승인 수
+APPROVALS = {"낮음": 0, "보통": 1, "높음": 2}
 REPO = ""
 
 H2 = [
@@ -77,9 +91,13 @@ class Problems:
 
 
 ALLOWED = {
-    "top": "pr repo title base head date change verdict_note dup_note rereview pr_body_correction structure causes questions items architecture reused verification candidates",
+    "top": "pr repo title base head date change intent risk verdict_note dup_note rereview pr_body_correction structure causes questions items architecture reused verification candidates",
     "change": "files additions deletions src tests note",
-    "rereview": "prev_head previous resolved_inline",
+    "intent": "change source implementation mismatches",
+    "mismatch": "side text item",
+    "risk": "low_kinds basis high person_reason revert",
+    "high": "reason where text",
+    "rereview": "prev_head round previous resolved_inline",
     "previous": "id prev_class status status_note how count",
     "structure": "figure_svg figure_caption note",
     "cause": "id how title rule alt_site root_fix symptom_fix",
@@ -240,6 +258,81 @@ def verdict_of(r: dict) -> str:
     return "머지 가능"
 
 
+def ci_state(checks: str) -> str:
+    """gh pr checks 의 출력(이름, 상태, 시간, 주소를 탭으로 나눈 줄)에서 CI 상태를 읽는다."""
+    states = Counter(cols[1] for cols in (line.split("\t") for line in checks.splitlines()) if len(cols) > 1)
+    failed = states["fail"] + states["cancel"]
+    if failed:
+        return f"실패 {failed}건"
+    if states["pending"]:
+        return f"진행 중 {states['pending']}건"
+    return "통과" if states["pass"] else "체크 없음"
+
+
+def tier_of(r: dict) -> str:
+    """위험 등급은 기록된 사실에서 계산한다. 위에서부터 처음 맞는 줄이 등급이다."""
+    risk = r["risk"]
+    if risk["high"]:
+        return "높음"
+    if r["human_paths"] or not risk["low_kinds"] or risk["person_reason"]:
+        return "보통"
+    return "낮음"
+
+
+def open_count(r: dict) -> int:
+    """열린 항목 수. 결정 필요와 판정 수의 합이고 관찰은 세지 않는다."""
+    c = counts(r)
+    return c["q"] + c["cause"] + c["critical"] + c["major"] + c["dup"] + c["reuse"] + c["arch"] + c["minor"]
+
+
+def review_round(r: dict) -> int:
+    return r["rereview"]["round"] if r["rereview"] else 1
+
+
+def auto_merge_blockers(r: dict) -> list[str]:
+    """자동 머지 조건 가운데 충족하지 못한 것. 비어 있으면 「자동 머지 가능」 이다."""
+    out = []
+    if r["tier"] != "낮음":
+        out.append(f"위험 등급 {r['tier']}")
+    if open_count(r):
+        out.append(f"열린 항목 {open_count(r)}건")
+    if r["intent"]["mismatches"]:
+        out.append(f"의도 불일치 {len(r['intent']['mismatches'])}건")
+    if r["ci"] != "통과":
+        out.append(f"CI {r['ci']}")
+    return out
+
+
+def measure(r: dict, out: Path, p: Problems) -> None:
+    """OUTDIR 의 변경 파일 목록과 체크 결과에서 위험 등급과 자동 머지 표시를 계산한다."""
+    human_paths = load_script("human-paths.py")
+    rules, rule_problems = human_paths.load_rules()
+    p.items.extend(rule_problems)
+    texts = {}
+    for kind in ("files", "checks"):
+        path = out / f"pr{r['pr']}-{kind}.txt"
+        try:
+            texts[kind] = path.read_text(encoding="utf-8")
+        except OSError:
+            p.add(path.name, f"{out} 에 없다. prepare.sh 가 남기는 파일이다")
+            texts[kind] = ""
+    files = texts["files"].split()
+    checkable = {"문서": lambda f: DOC_FILE_RE.search(f) and not AGENT_FILE_RE.search(f), "테스트": human_paths.TEST_FILE_RE.search}
+    kinds = r["risk"]["low_kinds"]
+    if kinds and all(k in checkable for k in kinds):
+        stray = [f for f in files if not any(checkable[k](f) for k in kinds)]
+        if stray:
+            more = f" 외 {len(stray) - 5}개" if len(stray) > 5 else ""
+            p.add("$.risk.low_kinds", f"{' · '.join(kinds)} 종류에 들지 않는 변경 파일이 있다: {', '.join(stray[:5])}{more}")
+    r["human_paths"] = human_paths.hits(files, rules)
+    r["ci"] = ci_state(texts["checks"])
+    checks = out / f"pr{r['pr']}-checks.txt"
+    read_at = datetime.datetime.fromtimestamp(checks.stat().st_mtime, datetime.timezone.utc) if checks.exists() else None
+    r["ci_read_at"] = read_at.strftime("%Y-%m-%d %H:%M UTC") if read_at else ""
+    r["tier"] = tier_of(r)
+    r["blockers"] = auto_merge_blockers(r)
+
+
 def decision_check(p: Problems, d, path: str) -> dict:
     if not isinstance(d, dict):
         p.add(path, "결정 기록 객체가 필요하다(6항: segment · alternatives · basis · fitness · cost · enforcement)")
@@ -309,6 +402,40 @@ def normalize(raw, p: Problems) -> dict:
     r["verdict_note"] = opt_str(p, raw, "verdict_note", "$")
     r["dup_note"] = opt_str(p, raw, "dup_note", "$")
 
+    # 의도
+    it = need_obj(p, raw, "intent", "$")
+    no_extra(p, it, "intent", "$.intent")
+    mismatches = []
+    for i, x in need_rows(p, it, "mismatches", "$.intent"):
+        xp = f"$.intent.mismatches[{i}]"
+        no_extra(p, x, "mismatch", xp)
+        if x.get("side") not in MISMATCH_SIDES:
+            p.add(f"{xp}.side", f"허용 값: {' | '.join(MISMATCH_SIDES)}")
+        mismatches.append({"side": x.get("side"), "text": need_str(p, x, "text", xp), "item": opt_str(p, x, "item", xp)})
+    r["intent"] = {
+        "change": need_str(p, it, "change", "$.intent"), "source": need_str(p, it, "source", "$.intent"),
+        "implementation": need_str(p, it, "implementation", "$.intent"), "mismatches": mismatches,
+    }
+
+    # 위험
+    rk = need_obj(p, raw, "risk", "$")
+    no_extra(p, rk, "risk", "$.risk")
+    low_kinds = need_list(p, rk, "low_kinds", "$.risk")
+    for k in low_kinds:
+        if k not in LOW_KINDS:
+            p.add("$.risk.low_kinds", f"「{k}」 는 허용 값이 아니다. 허용 값: {' | '.join(LOW_KINDS)}")
+    high = []
+    for i, x in need_rows(p, rk, "high", "$.risk"):
+        xp = f"$.risk.high[{i}]"
+        no_extra(p, x, "high", xp)
+        if x.get("reason") not in HIGH_REASONS:
+            p.add(f"{xp}.reason", f"허용 값: {' | '.join(HIGH_REASONS)}")
+        high.append({"reason": x.get("reason"), "where": need_str(p, x, "where", xp), "text": need_str(p, x, "text", xp)})
+    r["risk"] = {
+        "low_kinds": low_kinds, "basis": need_str(p, rk, "basis", "$.risk"), "high": high,
+        "person_reason": opt_str(p, rk, "person_reason", "$.risk"), "revert": need_str(p, rk, "revert", "$.risk"),
+    }
+
     # 재리뷰
     rr = raw.get("rereview")
     r["rereview"] = None
@@ -344,7 +471,11 @@ def normalize(raw, p: Problems) -> dict:
                     p.add(xp, "{\"id\": 정수, \"note\": 문자열} 이어야 한다")
                 else:
                     resolved.append({"id": x["id"], "note": need_str(p, x, "note", xp)})
-            r["rereview"] = {"prev_head": prev, "previous": rows, "resolved_inline": resolved}
+            round_no = rr.get("round")
+            if not isinstance(round_no, int) or isinstance(round_no, bool) or round_no < 2:
+                p.add("$.rereview.round", "2 이상의 정수가 필요하다. 재리뷰는 2회째 이상이고, 이전 리뷰의 회차에 1을 더한다")
+                round_no = 2
+            r["rereview"] = {"prev_head": prev, "round": round_no, "previous": rows, "resolved_inline": resolved}
     r["pr_body_correction"] = opt_str(p, raw, "pr_body_correction", "$")
 
     # 구조 진단 그림
@@ -708,6 +839,9 @@ def _cross(p: Problems, r: dict) -> None:
     cause_ids = {c["id"] for c in r["causes"]}
     q_ids = {q["id"] for q in r["questions"]}
 
+    for m in r["intent"]["mismatches"]:
+        if m["item"] and m["item"] not in item_ids:
+            p.add("$.intent.mismatches", f"item {m['item']} 가 items 에 없다")
     for x in r["items"]:
         if x["cause"] and x["cause"] not in cause_ids:
             p.add(f"item {x['id']}.cause", f"없는 원인 {x['cause']}")
@@ -816,6 +950,47 @@ def short(sha: str, n: int = 9) -> str:
 
 def safety_proven(r: dict) -> bool:
     return r["ver"]["safety"]["ladder"] >= 4
+
+
+def tier_text(r: dict) -> str:
+    risk, hits = r["risk"], r["human_paths"]
+    parts = [f"{r['tier']}(사람 승인 {APPROVALS[r['tier']]}명).", sent(risk["basis"])]
+    for x in risk["high"]:
+        parts.append(f"높음 사유({x['reason']}): {sent(x['text'])} {x['where']}.")
+    if hits:
+        shown = " · ".join(f"{label} `{path}`" for label, path in hits[:5])
+        parts.append(f"항상 사람이 보는 경로 {len(hits)}개: {shown}" + (f" 외 {len(hits) - 5}개." if len(hits) > 5 else "."))
+    if risk["person_reason"]:
+        parts.append(f"사람 확인 사유: {sent(risk['person_reason'])}")
+    parts.append(f"되돌리는 방법: {sent(risk['revert'])}")
+    return " ".join(parts)
+
+
+def auto_merge_text(r: dict) -> str:
+    if r["blockers"]:
+        state = "불가. 충족하지 못한 조건: " + " · ".join(r["blockers"]) + "."
+    else:
+        state = f"가능(커밋 {short(r['head'])} 기준)."
+    return state + f" CI 는 {r['ci_read_at']} 에 읽었다. 이 줄은 표시다. 리뷰는 PR 을 승인하거나 머지하지 않는다."
+
+
+def round_text(r: dict) -> str:
+    """재리뷰의 회차 줄. 회차 상한에 이르렀는데 항목이 남아 있으면 접근을 다시 보라고 적는다."""
+    n = review_round(r)
+    if n >= ROUND_LIMIT and open_count(r):
+        return f"{n}회째 리뷰인데 항목이 {open_count(r)}건 남아 있다. 수정을 더하기 전에 접근을 다시 본다."
+    return f"{n}회째 리뷰."
+
+
+def record_line(r: dict) -> str:
+    """요약 리뷰 본문 끝의 기록 주석. review-stats.py 가 머지된 PR 에서 읽는다."""
+    record = {"head": r["head"], "verdict": r["verdict"], "tier": r["tier"], "auto_merge": not r["blockers"],
+              "blockers": r["blockers"], "round": review_round(r)}
+    return f"<!-- {RECORD_MARK} {json.dumps(record, ensure_ascii=False)} -->"
+
+
+def mismatch_text(m: dict) -> str:
+    return f"{m['side']}: {sent(m['text'])}" + (f" ({m['item']})" if m["item"] else "")
 
 
 # ---------------------------------------------------------------- HTML
@@ -990,7 +1165,9 @@ def build_html(r: dict, template: str) -> str:
     verdict = (
         f'<section class="verdict{VERDICTS[r["verdict"]]}" aria-label="판정">\n'
         f'  <p class="big">판정: {r["verdict"]}</p>\n  <p>{t(cnt_line)}</p>\n'
-        f'  <p><strong>결정 필요</strong> {t(dec_line)}</p>\n  <p><strong>중복·미재사용</strong> {t(dup_line)}</p>\n'
+        f'  <p><strong>위험 등급</strong> {t(tier_text(r))}</p>\n  <p><strong>자동 머지</strong> {t(auto_merge_text(r))}</p>\n'
+        + (f'  <p><strong>리뷰 회차</strong> {t(round_text(r))}</p>\n' if rr else "")
+        + f'  <p><strong>결정 필요</strong> {t(dec_line)}</p>\n  <p><strong>중복·미재사용</strong> {t(dup_line)}</p>\n'
         f'  <p><strong>아키텍처</strong> {t(arch_line)}</p>\n  <p><strong>구조</strong> {t(struct_line)}</p>\n'
         f'  <p><strong>안전 사실</strong> {safety_line}</p>\n'
         f'  <p><strong>검증 방식</strong> 문제는 전부 PR head 에서 재현 테스트 또는 코드 대조로 확인했다.</p>\n</section>'
@@ -1003,6 +1180,18 @@ def build_html(r: dict, template: str) -> str:
     tiles = '<section class="tiles" aria-label="카운트">\n' + "\n".join(
         f'  <div class="tile"><span class="n{cls}">{v}</span><span class="l">{lab}</span></div>' for (v, cls), lab in zip(tile_vals, TILES)
     ) + "\n</section>"
+
+    it = r["intent"]
+    mismatch_list = "".join(f"    <li>{t(mismatch_text(m))}</li>\n" for m in it["mismatches"])
+    match_line = f"불일치 {len(it['mismatches'])}건." if it["mismatches"] else "일치."
+    intent = (
+        '<section class="intent" aria-label="의도">\n'
+        f'  <p><strong>변경 의도</strong> {t(sent(it["change"]))} <span class="sub">출처: {t(it["source"])}</span></p>\n'
+        f'  <p><strong>구현 의도</strong> {t(sent(it["implementation"]))}</p>\n'
+        f'  <p><strong>의도 대조</strong> {match_line}</p>\n'
+        + (f"  <ul>\n{mismatch_list}  </ul>\n" if mismatch_list else "")
+        + "</section>"
+    )
 
     secs = []
     # 0 결정 필요
@@ -1120,7 +1309,7 @@ def build_html(r: dict, template: str) -> str:
     secs.append(section(H2[8], s8))
 
     header = f'<header>\n  <h1>{page_title}</h1>\n  <p class="sub">{sub}</p>\n</header>'
-    return head + "<main>\n" + "\n\n".join([header, verdict, tiles] + secs) + "\n</main>\n</body>\n</html>\n"
+    return head + "<main>\n" + "\n\n".join([header, verdict, tiles, intent] + secs) + "\n</main>\n</body>\n</html>\n"
 
 
 def check_template(template: str) -> list[str]:
@@ -1153,6 +1342,13 @@ def body_md(r: dict, url: str) -> str:
     cm = c["critical"] + c["major"]
     L += [f"**판정: {r['verdict']}.** 크리티컬·메이저 {cm}건, 마이너 {c['minor']}건, 중복 {c['dup']}건, 미재사용 {c['reuse']}건, 아키텍처 {c['arch']}건. 구조 원인 {c['cause']}."
           + (f" {r['verdict_note']}" if r["verdict_note"] else ""), ""]
+    it = r["intent"]
+    L += [f"**위험 등급.** {tier_text(r)}", "", f"**자동 머지.** {auto_merge_text(r)}", "",
+          f"**변경 의도.** {sent(it['change'])} 출처: {sent(it['source'])}", "", f"**구현 의도.** {sent(it['implementation'])}", ""]
+    if it["mismatches"]:
+        L += [f"**의도 대조.** 불일치 {len(it['mismatches'])}건."] + [f"- {mismatch_text(m)}" for m in it["mismatches"]] + [""]
+    else:
+        L += ["**의도 대조.** 일치.", ""]
     if rr:
         def line(rows):
             n: Counter = Counter()
@@ -1164,7 +1360,7 @@ def body_md(r: dict, url: str) -> str:
         s = f"이전 {sum(x['count'] for x in main)}건: {line(main)}"
         if obs:
             s += f". 이전 관찰 {sum(x['count'] for x in obs)}건: {line(obs)}"
-        L += [s + ".", ""]
+        L += [s + ".", "", f"**리뷰 회차.** {round_text(r)}", ""]
     if r["questions"]:
         L += ["### 먼저 정할 것", ""]
         for q in r["questions"]:
@@ -1211,7 +1407,7 @@ def body_md(r: dict, url: str) -> str:
         L += ["구조 진단: 원인 없음. 결함은 전부 국소입니다.", ""]
     if r["pr_body_correction"]:
         L += [f"PR 본문 정정 요청: {r['pr_body_correction']}", ""]
-    L += [verify_line(r), ""]
+    L += [verify_line(r), "", record_line(r), ""]
     return "\n".join(L).rstrip() + "\n"
 
 
@@ -1293,11 +1489,11 @@ def comments_md(r: dict, body: str, inline: list[dict], link: str) -> str:
     return "\n".join(L).rstrip() + "\n"
 
 
-def load_check_report():
-    path = Path(__file__).resolve().parent / "check-report.py"
+def load_script(name: str):
+    path = Path(__file__).resolve().parent / name
     if not path.exists():
         return None
-    spec = importlib.util.spec_from_file_location("check_report", path)
+    spec = importlib.util.spec_from_file_location(path.stem.replace("-", "_"), path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
@@ -1322,6 +1518,8 @@ def main(argv: list[str]) -> int:
     for m in check_template(template):
         problems.add("report-template.html", m)
     r = normalize(raw, problems)
+    if r.get("pr"):
+        measure(r, Path(args.outdir), problems)
     global REPO
     REPO = r.get("repo") or ""
     url = args.artifact_url.strip()
@@ -1352,7 +1550,7 @@ def main(argv: list[str]) -> int:
     if link:
         files[f"pr{N}-link-comment.md"] = link
 
-    cr = load_check_report()
+    cr = load_script("check-report.py")
     if cr is not None:
         tmp = out / f".pr{N}-review.html.tmp"
         tmp.write_text(page, encoding="utf-8")

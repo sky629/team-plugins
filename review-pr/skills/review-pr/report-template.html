@@ -43,6 +43,8 @@ pre code{background:none;padding:0}
 .verdict .big{font-size:20px;font-weight:700;color:var(--ok)}
 .verdict.fix .big{color:var(--crit)} .verdict.structure .big,.verdict.decide .big{color:var(--warn)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:10px}
+.intent{border:1px solid var(--line);background:var(--panel);padding:18px 20px;border-radius:8px;display:grid;gap:8px}
+.intent ul{margin:0;padding-left:20px}
 .tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:2px}
 .tile .n{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 .tile .l{font-size:12px;color:var(--muted);letter-spacing:.02em}
@@ -104,6 +106,7 @@ li{margin:2px 0}
   - 8절 「후보 처리표」는 항상 채운다. code-review·CodeRabbit·이전 리뷰 후보가 하나도 없었으면 "후보 없음" 한 행을 둔다.
   - .compare 블록과 measure 줄은 scripts/dupcheck.py --html 의 출력을 그대로 붙인다.
   - 판정 상자 class: 머지 가능 → verdict / 결정 후 머지 가능 → verdict decide / 머지 전 수정 필요 → verdict fix / 구조 재검토 필요 → verdict structure.
+  - 의도 블록(section.intent)은 카운트 타일 뒤, 0절 앞에 둔다. 불일치가 없으면 ul 을 지운다.
   - HTML 주석은 채운 뒤 전부 지운다. scripts/check-report.py 가 남은 주석을 실패로 잡는다.
 -->
 <main>
@@ -115,6 +118,9 @@ li{margin:2px 0}
 <section class="verdict" aria-label="판정">
   <p class="big">판정: <!-- 머지 가능 | 결정 후 머지 가능 | 머지 전 수정 필요 | 구조 재검토 필요 --></p>
   <p><!-- 판정 한 줄: 크리티컬·메이저 n건, 마이너 n건, 중복 n건, 미재사용 n건 --></p>
+  <p><strong>위험 등급</strong> <!-- 낮음 | 보통 | 높음 (사람 승인 n명) · 분류 근거 · 높음 사유 · 항상 사람이 보는 경로 · 사람 확인 사유 · 되돌리는 방법 --></p>
+  <p><strong>자동 머지</strong> <!-- 가능(커밋 <head sha 9자> 기준) | 불가. 충족하지 못한 조건 --> <!-- CI 를 읽은 시각(UTC) --> 이 줄은 표시다. 리뷰는 PR 을 승인하거나 머지하지 않는다.</p>
+  <p><strong>리뷰 회차</strong> <!-- 재리뷰일 때만. n회째 리뷰. 3회째부터 항목이 남아 있으면 접근을 다시 보라는 문장이 붙는다. 첫 리뷰면 이 줄을 지운다 --></p>
   <p><strong>결정 필요</strong> <!-- Q 수와 질문 요약. 수정 전에 답이 먼저 필요하다 | 없음 --></p>
   <p><strong>중복·미재사용</strong> <!-- 요약 --></p>
   <p><strong>아키텍처</strong> <!-- lint-imports 결과 · .importlinter 변경 여부 · 발견 --></p>
@@ -133,6 +139,15 @@ li{margin:2px 0}
   <div class="tile"><span class="n">0</span><span class="l">기타 마이너</span></div>
   <div class="tile"><span class="n ok">0/0</span><span class="l">재현 테스트</span></div>
   <div class="tile"><span class="n ok">0</span><span class="l">기존 테스트 통과</span></div>
+</section>
+
+<section class="intent" aria-label="의도">
+  <p><strong>변경 의도</strong> <!-- PR 본문과 연결 이슈가 적은 목적 --> <span class="sub">출처: <!-- PR 본문의 절 · 이슈 번호 --></span></p>
+  <p><strong>구현 의도</strong> <!-- diff 가 그 목적을 이루는 방법. 4단계 지도에서 요약한다 --></p>
+  <p><strong>의도 대조</strong> <!-- 일치. | 불일치 n건. 불일치면 아래 목록에 한 줄씩 --></p>
+  <ul>
+    <li><!-- 본문에만 있음 | diff 에만 있음: 한 문장 (항목 ID) --></li>
+  </ul>
 </section>
 
 <section>
