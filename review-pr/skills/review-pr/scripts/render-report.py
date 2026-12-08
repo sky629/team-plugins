@@ -11,8 +11,9 @@
   prN-review-body.json   재리뷰일 때만. 요약 본문 PUT 입력 {"body": ...}
   prN-link-comment.md    ARTIFACT_URL 이 있을 때만
 
-위험 등급과 자동 머지 표시는 OUTDIR 에 prepare.sh 가 남긴 두 파일에서도 읽는다:
-  prN-files.txt          변경 파일 목록. reference/human-paths.tsv 와 대조한다
+위험 등급과 자동 머지 표시는 OUTDIR 에 prepare.sh 가 남긴 세 파일에서도 읽는다:
+  prN-files.txt          변경 파일 목록
+  prN-human-rules.tsv    항상 사람이 보는 경로의 목록. 변경 파일 목록과 대조한다
   prN-checks.txt         gh pr checks 의 출력
 
 검증이 하나라도 틀리면 파일을 쓰지 않고 틀린 칸을 전부 나열한 뒤 종료 코드 1 로 끝난다.
@@ -56,6 +57,7 @@ ID_RE = re.compile(r"^[A-Z]+-?\d+$")
 SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 REPO_RE = re.compile(r"^[\w.-]+/[\w.-]+$")
 DOC_FILE_RE = re.compile(r"\.(md|mdx|rst|txt)$|(^|/)docs/")
+TEST_FILE_RE = re.compile(r"(^|/)(tests|__tests__|e2e)/|\.(test|spec)\.[jt]sx?$")
 AGENT_FILE_RE = re.compile(r"(^|/)\.claude/|(^|/)(CLAUDE|AGENTS)\.md$")
 ROUND_LIMIT = 3
 RECORD_MARK = "review-pr-record"
@@ -306,8 +308,13 @@ def auto_merge_blockers(r: dict) -> list[str]:
 def measure(r: dict, out: Path, p: Problems) -> None:
     """OUTDIR 의 변경 파일 목록과 체크 결과에서 위험 등급과 자동 머지 표시를 계산한다."""
     human_paths = load_script("human-paths.py")
-    rules, rule_problems = human_paths.load_rules()
-    p.items.extend(rule_problems)
+    rules_path = out / f"pr{r['pr']}-human-rules.tsv"
+    rules = []
+    if rules_path.exists():
+        rules, rule_problems = human_paths.load_rules(rules_path)
+        p.items.extend(rule_problems)
+    else:
+        p.add(rules_path.name, f"{out} 에 없다. prepare.sh 가 남기는 파일이다")
     texts = {}
     for kind in ("files", "checks"):
         path = out / f"pr{r['pr']}-{kind}.txt"
@@ -316,8 +323,8 @@ def measure(r: dict, out: Path, p: Problems) -> None:
         except OSError:
             p.add(path.name, f"{out} 에 없다. prepare.sh 가 남기는 파일이다")
             texts[kind] = ""
-    files = texts["files"].split()
-    checkable = {"문서": lambda f: DOC_FILE_RE.search(f) and not AGENT_FILE_RE.search(f), "테스트": human_paths.TEST_FILE_RE.search}
+    files = [f for f in texts["files"].splitlines() if f]
+    checkable = {"문서": lambda f: DOC_FILE_RE.search(f) and not AGENT_FILE_RE.search(f), "테스트": TEST_FILE_RE.search}
     kinds = r["risk"]["low_kinds"]
     if kinds and all(k in checkable for k in kinds):
         stray = [f for f in files if not any(checkable[k](f) for k in kinds)]

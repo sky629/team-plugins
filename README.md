@@ -105,7 +105,7 @@ claude plugin disable kang-setup@team-plugins && claude plugin disable compact-h
 ```
 
 - `make-notion`: 노션 인덱스 페이지(예: "<이름> Task 현황")의 이름이나 URL 을 처음 한 번 알려 주면 됩니다. Notion 플러그인(`notion@claude-plugins-official`)과 `diagram-design` 은 필수이며 번들로 설치하면 함께 설치됩니다. 따로 설치할 때는 두 플러그인을 직접 설치합니다. `pstack` 이 있으면 조사 단계에 씁니다.
-- `review-pr`: 리뷰할 레포의 체크아웃에서 실행합니다. 레포에 `.claude/review-pr.md`(서브트리별 테스트 러너·검증 명령·규칙 문서 목록)가 있으면 그것을 쓰고, 없으면 CI 워크플로와 규칙 문서에서 찾아 씁니다. `pstack` 과 Codex CLI 가 있으면 적대 리뷰 후보를 더 모읍니다. 적대 리뷰는 테스트와 생성 파일을 뺀 변경이 400줄 이상이거나, 항상 사람이 보는 경로를 바꿨거나, 크리티컬 · 메이저 후보가 나왔을 때만 띄웁니다. 항상 사람이 보는 경로는 레포의 `.claude/review-pr-human-paths.tsv` 에서 읽고, 그 파일이 없으면 스킬의 기본 목록(CI 워크플로, 배포 설정, DB 마이그레이션, 인증 · 권한 코드)을 씁니다. 준비는 `scripts/prepare.sh` 가 한 번에 하고, 리뷰 기록은 `prN-items.json` 하나에 적으며, `scripts/render-report.py` 가 그 JSON 에서 HTML 보고서와 코멘트 초안을 만듭니다. 위험 등급(낮음 · 보통 · 높음)은 리뷰어가 적지 않고 스크립트가 계산하며, `scripts/review-stats.py` 가 머지된 PR 에서 자동 머지 표시와 실제 결과(수정 요청 · 리뷰 뒤 변경 · 되돌림)를 집계합니다. 산출물 폴더는 `PR_REVIEW_DIR`(기본 `~/.pr-reviews`)입니다.
+- `review-pr`: 리뷰할 레포의 체크아웃에서 실행합니다. 레포에 `.claude/review-pr.md`(서브트리별 테스트 러너·검증 명령·규칙 문서 목록)가 있으면 그것을 쓰고, 없으면 CI 워크플로와 규칙 문서에서 찾아 씁니다. `pstack` 과 Codex CLI 가 있으면 적대 리뷰 후보를 더 모읍니다. 적대 리뷰는 테스트와 생성 파일을 뺀 변경이 400줄 이상이거나, 항상 사람이 보는 경로를 바꿨거나, 크리티컬 · 메이저 후보가 나왔을 때만 띄웁니다. 항상 사람이 보는 경로는 레포 기본 브랜치의 `.claude/review-pr-human-paths.tsv` 에서 읽고, 그 파일이 없으면 스킬의 기본 목록(CI 워크플로, 배포 설정, DB 마이그레이션, 인증 · 권한 코드)을 씁니다. 준비는 `scripts/prepare.sh` 가 한 번에 하고, 리뷰 기록은 `prN-items.json` 하나에 적으며, `scripts/render-report.py` 가 그 JSON 에서 HTML 보고서와 코멘트 초안을 만듭니다. 위험 등급(낮음 · 보통 · 높음)은 리뷰어가 적지 않고 스크립트가 계산하며, `scripts/review-stats.py` 가 머지된 PR 에서 자동 머지 표시와 실제 결과(수정 요청 · 리뷰 뒤 변경 · 되돌림)를 집계합니다. 산출물 폴더는 `PR_REVIEW_DIR`(기본 `~/.pr-reviews`)입니다.
 
 ## spec-flow: 큰 기능을 만드는 순서
 

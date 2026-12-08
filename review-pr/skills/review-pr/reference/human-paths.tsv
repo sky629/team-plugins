@@ -1,7 +1,7 @@
 # 항상 사람이 보는 경로의 기본 목록. 한 줄에 「라벨<TAB>정규식」 을 적는다.
 # scripts/human-paths.py 가 변경 파일 경로(레포 루트 기준)에 re.search 로 맞춘다.
-# 맞는 파일이 하나라도 있으면 위험 등급은 보통 이상이고, 3단계의 적대 검토 조건이 된다. 테스트 파일은 맞추지 않는다.
-# 레포에 .claude/review-pr-human-paths.tsv 가 있으면 이 파일 대신 그 목록을 쓴다. 레포의 목록은 그 코드의 담당자가 고친다.
+# 맞는 파일이 하나라도 있으면 위험 등급은 보통 이상이고, 3단계의 적대 검토 조건이 된다. 테스트 파일도 예외가 아니다.
+# 레포 기본 브랜치에 .claude/review-pr-human-paths.tsv 가 있으면 이 파일 대신 그 목록을 쓴다. 레포의 목록은 그 코드의 담당자가 고친다.
 CI 워크플로	^\.github/workflows/
 배포 설정	(^|/)(deploy|deployment|infra|terraform|helm|k8s)/
 DB 마이그레이션	(^|/)(alembic|migrations)/

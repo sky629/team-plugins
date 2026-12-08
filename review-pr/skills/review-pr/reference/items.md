@@ -9,7 +9,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 
 - Artifact URL 을 주면 요약 리뷰에 링크 박스가 들어가고 `prN-link-comment.md` 가 생긴다. 주지 않으면(Artifact 없는 환경) 둘 다 없다.
 - 출력은 `prN-review.html` · `prN-comments.md` · `prN-review.json`, 재리뷰이면 `prN-review-body.json` 이 더해진다.
-- 위험 등급과 자동 머지 표시는 `$S` 의 `prN-files.txt`(변경 파일 목록)와 `prN-checks.txt`(`gh pr checks` 의 출력)에서도 읽는다. `prepare.sh` 가 남기는 파일이고, 하나라도 없으면 오류다.
+- 위험 등급과 자동 머지 표시는 `$S` 의 `prN-files.txt`(변경 파일 목록), `prN-human-rules.tsv`(항상 사람이 보는 경로의 목록), `prN-checks.txt`(`gh pr checks` 의 출력)에서도 읽는다. `prepare.sh` 가 남기는 파일이고, 하나라도 없으면 오류다.
 - 입력이 틀리면 틀린 칸을 전부 나열하고 파일을 쓰지 않는다. 모르는 칸 이름(오타)도 오류다.
 - 생성한 HTML 은 `check-report.py` 의 자리표시자 검사를 스크립트가 먼저 돌린다. 출력 뒤에도 10단계의 기계 점검(`check-report.py`, `check-inline-lines.py`)을 그대로 돌린다.
 
@@ -69,7 +69,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 
 | 칸 | 필수 | 뜻과 허용 값 |
 |---|---|---|
-| `low_kinds` | 아니오 | 변경 **전체**가 속하는 낮음 종류의 배열. 허용 값: `문서`(Markdown 같은 문서 파일과 `docs/` 아래의 파일. 에이전트 지시 파일인 `.claude/` 아래의 파일, `CLAUDE.md`, `AGENTS.md` 는 문서가 아니라 `내부 전용` 이다) · `문구`(사용자에게 보이는 글자만 바꾼다. 모델 프롬프트와 지시문의 글자는 동작을 바꾸므로 여기에 들지 않는다) · `테스트` · `내부 전용`(제품 사용자에게 닿지 않는 개발 도구 · 스크립트 · 스킬) · `플래그 뒤 추가`(꺼진 플래그 뒤에만 더하고 기존 경로를 바꾸지 않는다). 변경의 일부라도 이 종류들 밖이면 비운다. 비어 있으면 일반 제품 변경이다 |
+| `low_kinds` | 아니오 | 변경 **전체**가 속하는 낮음 종류의 배열. 허용 값: `문서`(Markdown 같은 문서 파일과 `docs/` 아래의 파일. 에이전트 지시 파일인 `.claude/` 아래의 파일, `CLAUDE.md`, `AGENTS.md` 는 문서가 아니라 `내부 전용` 이다) · `문구`(사용자에게 보이는 글자만 바꾼다. 모델 프롬프트와 지시문의 글자는 동작을 바꾸므로 여기에 들지 않는다) · `테스트`(`tests/` · `__tests__/` · `e2e/` 아래의 파일과 `*.test.*` · `*.spec.*` 파일) · `내부 전용`(제품 사용자에게 닿지 않는 개발 도구 · 스크립트 · 스킬) · `플래그 뒤 추가`(꺼진 플래그 뒤에만 더하고 기존 경로를 바꾸지 않는다). 변경의 일부라도 이 종류들 밖이면 비운다. 비어 있으면 일반 제품 변경이다 |
 | `basis` | 예 | 분류 근거 한두 문장. 어느 파일이 어느 종류에 속하는지, 또는 어떤 동작을 바꾸는 제품 변경인지 적는다 |
 | `high` | 아니오 | 높음 사유의 배열. `[{"reason": "되돌릴 수 없는 변경", "where": "파일:줄", "text": "..."}]`. `reason` 허용 값: `되돌릴 수 없는 변경`(데이터를 지우거나 바꾸는 마이그레이션, 이미 밖으로 나간 계약의 변경) · `권한·테넌트 격리·데이터 누출`(결함이 나면 그 보장에 닿는 변경) |
 | `person_reason` | 아니오 | 등급이 낮아도 사람이 봐야 하는 이유 한 문장. 기계 검증과 이 리뷰가 무엇을 놓치는지 적을 수 없을 때 쓴다 |
@@ -213,7 +213,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 2. 변경 파일이 「항상 사람이 보는 경로」 에 맞는다, 또는 `risk.low_kinds` 가 비어 있다, 또는 `risk.person_reason` 이 있다 → `보통`(사람 승인 1명)
 3. 그 밖 → `낮음`(사람 승인 0명)
 
-「항상 사람이 보는 경로」 는 경로 목록의 정규식이다. 레포에 `.claude/review-pr-human-paths.tsv` 가 있으면 그 목록이고, 없으면 스킬의 `reference/human-paths.tsv`(기본 목록)다. 스크립트가 `prN-files.txt` 의 경로마다 맞춰 본다. 테스트 파일(`tests/` · `__tests__/` · `e2e/` 아래의 파일, `test_*.py`, `*.test.*`, `*.spec.*`)은 맞추지 않는다.
+「항상 사람이 보는 경로」 는 경로 목록의 정규식이다. 레포 기본 브랜치에 `.claude/review-pr-human-paths.tsv` 가 있으면 그 목록이고, 없으면 스킬의 `reference/human-paths.tsv`(기본 목록)다. `prepare.sh` 가 고른 목록을 `prN-human-rules.tsv` 로 남긴다. PR 이 바꾼 목록은 쓰지 않는다. 스크립트가 `prN-files.txt` 의 경로마다 맞춰 본다. 테스트 파일도 예외 없이 맞춘다. git 이 따옴표로 묶어 낸 경로(특수 문자가 든 경로)는 해석하지 않고 맞은 것으로 센다. 레포의 목록 파일을 바꾸는 PR 도 맞은 것으로 센다.
 
 ## 자동 머지 표시
 
