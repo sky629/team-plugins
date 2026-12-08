@@ -323,7 +323,7 @@ def measure(r: dict, out: Path, p: Problems) -> None:
         except OSError:
             p.add(path.name, f"{out} 에 없다. prepare.sh 가 남기는 파일이다")
             texts[kind] = ""
-    files = [f for f in texts["files"].splitlines() if f]
+    files = [f for f in texts["files"].split("\n") if f]
     checkable = {"문서": lambda f: DOC_FILE_RE.search(f) and not AGENT_FILE_RE.search(f), "테스트": TEST_FILE_RE.search}
     kinds = r["risk"]["low_kinds"]
     if kinds and all(k in checkable for k in kinds):

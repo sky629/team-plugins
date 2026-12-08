@@ -42,7 +42,7 @@ git worktree add --quiet "$P-wt" "origin/pr-$N" --detach
 B=$(git merge-base "origin/$BASE" "origin/pr-$N")
 git diff "$B...origin/pr-$N" -- ':!**/tests/**' > "$P-src.diff"
 git diff "$B...origin/pr-$N" -- '**/tests/**' > "$P-tests.diff"
-git -c core.quotePath=false diff --name-only "$B...origin/pr-$N" > "$P-files.txt"
+git -c core.quotePath=false diff --no-renames --name-only "$B...origin/pr-$N" > "$P-files.txt"
 
 # 항상 사람이 보는 경로의 목록은 기본 브랜치의 것을 쓴다. PR 이 바꾼 목록으로 그 PR 을 판정하지 않는다.
 DEFAULT_BRANCH=$(gh repo view "$REPO" --json defaultBranchRef --jq .defaultBranchRef.name)

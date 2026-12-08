@@ -213,7 +213,7 @@ python3 "$SK/scripts/render-report.py" "$S/prN-items.json" "$S" [<Artifact URL>]
 2. 변경 파일이 「항상 사람이 보는 경로」 에 맞는다, 또는 `risk.low_kinds` 가 비어 있다, 또는 `risk.person_reason` 이 있다 → `보통`(사람 승인 1명)
 3. 그 밖 → `낮음`(사람 승인 0명)
 
-「항상 사람이 보는 경로」 는 경로 목록의 정규식이다. 레포 기본 브랜치에 `.claude/review-pr-human-paths.tsv` 가 있으면 그 목록이고, 없으면 스킬의 `reference/human-paths.tsv`(기본 목록)다. `prepare.sh` 가 고른 목록을 `prN-human-rules.tsv` 로 남긴다. PR 이 바꾼 목록은 쓰지 않는다. 스크립트가 `prN-files.txt` 의 경로마다 맞춰 본다. 테스트 파일도 예외 없이 맞춘다. git 이 따옴표로 묶어 낸 경로(특수 문자가 든 경로)는 해석하지 않고 맞은 것으로 센다. 레포의 목록 파일을 바꾸는 PR 도 맞은 것으로 센다.
+「항상 사람이 보는 경로」 는 경로 목록의 정규식이다. 레포 기본 브랜치에 `.claude/review-pr-human-paths.tsv` 가 있으면 그 목록이고, 없으면 스킬의 `reference/human-paths.tsv`(기본 목록)다. `prepare.sh` 가 고른 목록을 `prN-human-rules.tsv` 로 남긴다. PR 이 바꾼 목록은 쓰지 않는다. 스크립트가 `prN-files.txt` 의 경로마다 맞춰 본다. 테스트 파일도 예외 없이 맞춘다. git 이 따옴표로 묶어 낸 경로와, 보이지 않는 문자나 줄 구분 문자가 든 경로는 해석하지 않고 맞은 것으로 센다. 이름을 바꾼 파일은 옛 경로와 새 경로를 모두 본다. 레포의 목록 파일을 바꾸는 PR 도 맞은 것으로 센다.
 
 ## 자동 머지 표시
 
