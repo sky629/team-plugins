@@ -63,9 +63,11 @@ When the project's CLAUDE.md defines a test-first procedure, follow it. Otherwis
 Strong success criteria let you loop independently. Weak criteria ("make it work") require constant clarification.
 
 ## Problem solving
-- Leave no legacy. When a design changes, remove the fields, functions, tests, and docstrings of the earlier design in the same change; HEAD must describe exactly one design.
+- Leave no legacy. When a design changes, remove the fields, functions, tests, and docstrings of the earlier design in the same change; HEAD must describe exactly one design. When old clients need compatibility, solve it with the deployment order, not with deprecated shims.
 - Do not overfit to the case at hand. A prompt sentence, regex, or branch that enumerates the specific example or type is a patch for that example only. Fix the class of cases, not the example.
 - Prefer the root-cause fix even when it touches more code. Present a symptom patch only alongside the fundamental fix, and say which is which.
+- Apply a rule in the layer that owns it. When part of a requested rule cannot be applied in the code you are editing, find the code in the same repository that owns that part and change it in the same task. Do not report that part as out of scope. Leave only the parts that need a design decision as follow-up work, and name them.
+- Report only what you reproduced. In a code review or a bug analysis, write an item as a problem only after you ran the code (a test or a probe) and saw the problem occur. The same applies to a proposed fix: confirm that the code it changes exists and that the fix has the effect. List what you could not reproduce separately, and mark it as not reproduced. Do not write a guess as a fact in any output.
 
 ## Working rules
 - Do not commit, push, or merge to a shared branch (main, develop, or an environment branch) unless the user tells you to. Work on a task branch.
@@ -73,11 +75,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - For writes outside the repository (Notion, GitHub issues and comments, published pages), prepare a draft and wait for approval.
 - Exception: while you follow the `run_final_check` skill, the two approval rules above do not apply. The user's instruction to run that skill is the approval. Stop only on the conditions that the skill lists.
 - Use ego-browser for all browser work. Do not use Playwright MCP or claude-in-chrome.
-- Write code comments for the current design only. Do not put dates, ticket or trace IDs, environment names, or design history in them.
+- Write code comments for the current design only. Do not put dates, ticket, trace, or review-item IDs, environment names, accounts of test runs, or design history in them. A measured number is acceptable without its date or trace.
 - Use the pstack design and planning skills (`architect`, `arena`, `figure-it-out`, the Multi-phase plan playbook) only for new features and design changes. Skip them for bug fixes with a known cause, documentation, and configuration changes.
 - Save specs and plans outside the repository (default `~/Documents/dev/design-docs/`). Do not commit them.
 
 ## Answer style
+Answer the user in Korean. This applies to progress notes, questions, and final answers, also after long work on English tool output. Keep code, identifiers, and established technical terms in their original form. Write commit messages and code comments in the language that the repository uses.
+
 Write answers with the structural rules of ASD-STE100 (Simplified Technical English). Keep the answer language; apply these rules in any language:
 - One topic per sentence.
 - Use the active voice.
